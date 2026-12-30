@@ -331,12 +331,149 @@ const toc3=[
   ]
  }
 ]
+const toc32=[
+ ['Các số đến 10 000',[4,'Các số có bốn chữ số. Số 10 000'],[9,'So sánh các số trong phạm vi 10 000'],[12,'Làm quen với chữ số La Mã'],[15,'Làm tròn số đến hàng chục, hàng trăm'],[17]],
+ ['Chu vi, diện tích một số hình phẳng',[21,'Chu vi hình tam giác, hình tứ giác, hình chữ nhật, hình vuông'],[26,'Diện tích của một hình. Xăng-ti-mét vuông'],[30,'Diện tích hình chữ nhật, diện tích hình vuông'],[35]],
+ ['Cộng, trừ, nhân, chia trong phạm vi 10 000',[38,'Phép cộng trong phạm vi 10 000'],[41,'Phép trừ trong phạm vi 10 000'],[43,'Nhân số có bốn chữ số với số có một chữ số'],[47,'Chia số có bốn chữ số cho số có một chữ số'],[52]],
+ ['Các số đến 100 000',[56,'Các số có năm chữ số. Số 100 000'],[61,'So sánh các số trong phạm vi 100 000'],[64,'Làm tròn số đến hàng nghìn, hàng chục nghìn'],[66]],
+ ['Cộng, trừ trong phạm vi 100 000',[70,'Phép cộng trong phạm vi 100 000'],[73,'Phép trừ trong phạm vi 100 000'],[76]],
+ ['Xem đồng hồ. Tháng – năm. Tiền Việt Nam',[77,'Xem đồng hồ. Tháng – năm'],[81,'Thực hành xem đồng hồ, xem lịch'],[85,'Tiền Việt Nam'],[88]],
+ ['Nhân, chia trong phạm vi 100 000',[94,'Nhân số có năm chữ số với số có một chữ số'],[97,'Chia số có năm chữ số cho số có một chữ số'],[101]],
+ ['Làm quen với yếu tố thống kê, xác suất',[103,'Thu thập, phân loại, ghi chép số liệu. Bảng số liệu'],[108,'Khả năng xảy ra của một sự kiện'],[110,'Thực hành và trải nghiệm thu thập, phân loại, ghi chép số liệu, đọc bảng số liệu']],
+ ['Ôn tập cuối năm',[112,'Ôn tập các số trong phạm vi 10 000, 100 000'],[115,'Ôn tập phép cộng, phép trừ trong phạm vi 100 000'],[118,'Ôn tập phép nhân, phép chia trong phạm vi 100 000'],[121,'Ôn tập hình học và đo lường'],[123,'Ôn tập bảng số liệu, khả năng xảy ra của một sự kiện'],[125,'Ôn tập chung']]
+].map(([name,...rows],i)=>{
+ const first=[45,50,54,59,63,66,70,73,76][i]
+ return {title:'Chủ đề '+(8+i)+' · '+name,lessons:rows.map(([page,title='Luyện tập chung'],j)=>({id:first+j,title:'Bài '+(first+j)+'. '+title+' · tr. '+page}))}
+})
+let volumeNo=1
+function volume(v){
+ volumeNo=Number(v)===2?2:1
+ const chapter=$('chapter')
+ chapter.innerHTML=chapterOptions(contents(),!!$('sSubject'))
+ chapter.value='0'
+ choose()
+}
+function chapterOptions(toc,ai){
+ return toc.map((c,i)=>'<option value="'+i+'">'+esc(c.title)+'</option>').join('')+'<option value="-1">Ôn tổng hợp nhiều chủ đề</option>'+(ai?'<option value="-2">Tài liệu riêng hoặc môn khác</option>':'')
+}
+function second(n,hard){
+ const review={49:[45,46,47,48],53:[50,51,52],58:[54,55,56,57],62:[59,60,61],65:[63,64],69:[66,67,68],72:[70,71],76:[45,46,48,59,60,61],77:[63,64],78:[70,71],79:[50,51,52,66,67,68],80:[73,74,75],81:[76,77,78,79,80]}
+ if(review[n])return second(pick(review[n]),hard)
+ function ask(question,answer,choices,hint,visual){
+  const options=shuffle(choices.map(String))
+  return {question,options,correctIndex:options.indexOf(String(answer)),hint,visual}
+ }
+ function count(question,v,hint,unit='',step=1,visual){
+  const choices=[v,...shuffle([-2,-1,1,2,3,4].map(k=>v+k*step).filter(x=>x>=0)).slice(0,3)]
+  return ask(question,v+unit,choices.map(x=>x+unit),hint,visual)
+ }
+ const base=n>=59?10000:1000,a=rand(2,9),b=rand(2,9),x=[54,55,63,64].includes(n)?rand(4*base+10,6*base):rand(base,9*base),y=rand(base,4*base)
+ if(n===45||n===59){
+  const k=rand(0,String(base).length-1),p=10**k,place=['đơn vị','chục','trăm','nghìn','chục nghìn'][k]
+  const d=Math.floor(x/p)%10
+  if(rand(1,4)===1){
+   const limit=base*10,part=rand(1,hard?999:99)
+   return count('Cần cộng thêm bao nhiêu vào '+(limit-part)+' để được '+limit+'?',part,'Lấy số tròn lớn hơn trừ đi số đã cho.')
+  }
+  if(hard){
+   const start=x+2*p>base*10?x-2*p:x-p
+   return ask('Cộng thêm 1 đơn vị ở hàng '+place+' vào số '+x+' thì được số nào?',x+p,[start,start+p,start+2*p,start+3*p],'Mỗi đơn vị của hàng '+place+' có giá trị '+p+'.')
+  }
+  return ask('Chữ số hàng '+place+' của '+x+' là chữ số nào?',d,[d,...shuffle([0,1,2,3,4,5,6,7,8,9].filter(t=>t!==d)).slice(0,3)],'Đếm từ phải sang trái, bắt đầu từ hàng đơn vị.')
+ }
+ if(n===46||n===60){
+  const set=shuffle([x,x+rand(1,9),x+rand(10,99),x+rand(100,999)])
+  const high=pick([true,false]),sorted=[...set].sort((u,v)=>high?v-u:u-v)
+  return ask('Trong các số '+set.join(', ')+', số nào '+(high?'lớn':'nhỏ')+(hard?' thứ hai':' nhất')+'?',sorted[+hard],set,'So sánh lần lượt các chữ số cùng hàng từ trái sang phải rồi sắp xếp.')
+ }
+ if(n===47){
+  const romans='I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX'.split(' ')
+  const v=rand(2,20),k=rand(1,v-1),opts=[v,...shuffle(romans.map((_,i)=>i+1).filter(i=>i!==v)).slice(0,3)]
+  const hint='I là 1, V là 5, X là 10. Chú ý IV là 4 và IX là 9.'
+  if(hard)return ask(romans[v-k-1]+' + '+k+' = ? (Viết bằng số La Mã)',romans[v-1],opts.map(i=>romans[i-1]),hint+' Đổi số rồi cộng.')
+  return pick([true,false])?ask('Số La Mã '+romans[v-1]+' chỉ số nào?',v,opts,hint):ask('Viết '+v+' bằng số La Mã.',romans[v-1],opts.map(i=>romans[i-1]),hint)
+ }
+ if(n===48||n===61){
+  const p=pick(n===48?[10,100]:[1000,10000]),place={10:'chục',100:'trăm',1000:'nghìn',10000:'chục nghìn'}[p]
+  const v=Math.round(x/p)*p,start=Math.max(0,Math.min(v-rand(0,3)*p,10*base-3*p))
+  return ask('Làm tròn '+(hard?'tổng của '+(x-b)+' và '+b:x)+' đến hàng '+place+'.',v,[start,start+p,start+2*p,start+3*p],'Xét chữ số ngay bên phải hàng cần làm tròn. Từ 5 trở lên thì làm tròn lên.')
+ }
+ if(n===50){
+  const s=rand(10,40)
+  if(hard)return count('Khu vườn hình chữ nhật dài '+(s+a)+' m, rộng '+s+' m. Chừa cổng rộng '+b+' m, cần bao nhiêu mét hàng rào?',4*s+2*a-b,'Tính chu vi rồi trừ chiều rộng cổng.',' m')
+  const [shape,sides]=pick([['tam giác',[s,s+1,s+2]],['tứ giác',[s,s+1,s+2,s+3]],['hình chữ nhật',[s+a,s,s+a,s]],['hình vuông',[s,s,s,s]]])
+  return count('Tính chu vi '+shape+' có các cạnh lần lượt dài '+sides.join(' cm, ')+' cm.',sides.reduce((u,v)=>u+v),'Cộng độ dài tất cả các cạnh.',' cm')
+ }
+ if(n===51){
+  const cut=hard?rand(1,a-1):0
+  return count('Mỗi ô có diện tích 1 cm². Phần tô màu trong lưới '+a+' cột, '+b+' hàng'+(cut?', có '+cut+' ô trắng':'')+' rộng bao nhiêu?',a*b-cut,'Đếm số ô trong từng hàng, chỉ tính những ô đã tô màu.',' cm²',1,['grid',a,b,cut])
+ }
+ if(n===52){
+  const w=rand(4,25),l=pick([w,w+a])
+  const shape=l===w?'hình vuông cạnh '+w+' cm':'hình chữ nhật dài '+l+' cm, rộng '+w+' cm'
+  return count('Một tấm bìa '+shape+(hard?' được cắt đi một miếng rộng '+b+' cm². Phần còn lại':'')+' có diện tích bao nhiêu?',l*w-(hard?b:0),'Nhân hai kích thước rồi trừ diện tích đã cắt nếu có.',' cm²')
+ }
+ if([54,55,63,64].includes(n)){
+  const plus=n===54||n===63
+  if(hard)return count('Kho có '+x+' cuốn vở, '+(plus?'nhập thêm ':'xuất đi ')+y+' cuốn rồi tặng '+a+' cuốn. Kho còn bao nhiêu cuốn?',x+(plus?y:-y)-a,'Tính số vở sau lần nhập hoặc xuất, rồi trừ số đã tặng.',' cuốn',10)
+  return count(x+(plus?' + ':' − ')+y+' = ?',plus?x+y:x-y,'Đặt tính thẳng hàng rồi tính từ phải sang trái.','',pick([1,10,100]))
+ }
+ if([56,57,70,71].includes(n)){
+  const t=rand(base,Math.floor((base*10-1)/a))
+  if(n===56||n===70)return count(hard?'Có '+a+' thùng, mỗi thùng '+t+' chiếc bút. Đã bán '+b+' chiếc. Còn mấy chiếc?':t+' × '+a+' = ?',t*a-(hard?b:0),'Nhân từ phải sang trái, nhớ chuyển sang hàng tiếp theo. Nếu đã bán bút thì trừ số bút bán đi.')
+  const r=hard?rand(1,a-1):0,q=Math.max(Math.ceil(base/a),Math.floor(x/a))
+  return count(hard?'Có '+(q*a+r)+' quả cam, xếp mỗi hộp '+a+' quả. Xếp được nhiều nhất bao nhiêu hộp đầy?':q*a+' : '+a+' = ?',q,'Chia từ trái sang phải. Số dư phải nhỏ hơn số chia.')
+ }
+ if(n===66||n===67){
+  if(pick([true,false])){
+   const m=rand(1,12),days=new Date(Date.UTC(2025,m,0)).getUTCDate(),day=rand(1,days-7)
+   return count(hard?'Hôm nay là ngày '+day+' tháng '+m+' năm 2025. Không tính hôm nay, còn mấy ngày nữa là hết tháng?':n===66?'Tháng '+m+' năm 2025 có bao nhiêu ngày?':'Một tuần sau ngày '+day+' tháng '+m+' năm 2025 là ngày bao nhiêu trong tháng đó?',hard?days-day:n===66?days:day+7,'Một tuần có 7 ngày. Tháng 2 năm 2025 có 28 ngày, tháng 4, 6, 9 và 11 có 30 ngày, các tháng còn lại có 31 ngày.',!hard&&n===67?'':' ngày')
+  }
+  const time=rand(360,629),delta=hard?rand(10,55):0
+  const fmt=t=>Math.floor(t/60)+' giờ '+t%60+' phút'
+  const result=time+delta
+  return ask('Đồng hồ dưới đây'+(hard?' đang chỉ giờ bắt đầu đọc sách. Sau '+delta+' phút, em đọc xong lúc mấy giờ?':' đang chỉ mấy giờ?'),fmt(result),[result,result+5,result-5,result+30].map(fmt),'Kim ngắn chỉ giờ, kim dài chỉ phút. Mỗi khoảng giữa hai số liên tiếp là 5 phút.',['clock',time])
+ }
+ if(n===68){
+  const price=rand(1,19)*1000,qty=rand(1,5),total=qty*price
+  return count(hard?'Mua '+qty+' quyển vở giá '+price+' đồng mỗi quyển. Trả 100 000 đồng, em nhận lại bao nhiêu?':'Có '+a+' tờ 5 000 đồng và '+b+' tờ 2 000 đồng. Tổng cộng có bao nhiêu tiền?',hard?100000-total:5000*a+2000*b,hard?'Tính tiền mua vở rồi lấy tiền đã trả trừ đi số đó.':'Nhân từng mệnh giá với số tờ rồi cộng lại.',' đồng',1000)
+ }
+ if(n===74){
+  const red=rand(2,20),green=rand(2,20)
+  const bag='Túi chỉ có '+red+' viên bi đỏ và '+green+' viên bi xanh. '
+  if(hard)return count(bag+'Lấy ít nhất bao nhiêu viên, không bỏ lại, để chắc chắn có bi xanh?',red+1,'Hãy nghĩ đến trường hợp lấy hết bi đỏ trước.',' viên')
+  const colors=shuffle(['đỏ','xanh','vàng','tím']),[u,v,w]=colors
+  const possible=pick([true,false])
+  const yes=['Hai viên '+u,'Hai viên '+v,'Một viên '+u+' và một viên '+v]
+  const no=['Hai viên '+w,'Một viên '+u+' và một viên '+w,'Một viên '+v+' và một viên '+w]
+  const answer=pick(possible?yes:no)
+  return ask('Túi chỉ có '+red+' viên bi '+u+' và '+green+' viên bi '+v+'. Lấy cùng lúc hai viên. Kết quả nào '+(possible?'có thể':'không thể')+' xảy ra?',answer,[answer,...(possible?no:yes)],'Đối chiếu màu và số lượng bi trong túi.')
+ }
+ if(n===75&&pick([true,false])){
+  const tags=Array.from({length:12},()=>pick(['cam','ổi','lê']))
+  const total=tags.filter(t=>t==='ổi'||hard&&t==='cam').length
+  return count('Các bạn ghi lại loại quả yêu thích như sau: '+tags.join(', ')+'. Có bao nhiêu bạn chọn '+(hard?'ổi hoặc cam':'ổi')+'?',total,'Gạch một dấu cho mỗi lần xuất hiện của từng loại quả rồi đếm các dấu.',' bạn')
+ }
+ const values=[rand(10,35),rand(10,35),rand(10,35)]
+ const names=['An','Bình','Chi'],i=rand(0,2),j=(i+1)%3
+ const pair=names[i]+' và '+names[j]
+ const context=n===75?'Lớp ghi lại số chai nhựa mỗi bạn thu gom trong ngày ':'Bảng ghi số trang mỗi bạn đọc trong ngày '
+ return count(context+rand(1,28)+'. '+(hard?pair+' chênh nhau bao nhiêu':n===75?pair+' thu gom tổng cộng bao nhiêu':names[i]+' đọc bao nhiêu')+(n===75?' chai?':' trang?'),hard?Math.abs(values[i]-values[j]):n===75?values[i]+values[j]:values[i],hard?'Tìm hai số tương ứng rồi lấy số lớn trừ số bé.':'Tìm cột của từng bạn được hỏi. Nếu hỏi tổng, hãy cộng các số đó.','',1,['data',...values])
+}
+function drawSecond([kind,a,b,c]){
+ if(kind==='data')return '<table style="margin:auto;text-align:center;width:min(100%,360px)"><tr><th>An</th><th>Bình</th><th>Chi</th></tr><tr><td>'+a+'</td><td>'+b+'</td><td>'+c+'</td></tr></table>'
+ if(kind==='grid'&&a>=2&&a<=9&&b>=2&&b<=9)return '<svg role="img" aria-label="Lưới ô vuông" style="display:block;margin:auto;max-width:100%" width="'+(24*a+2)+'" height="'+(24*b+2)+'">'+Array.from({length:a*b},(_,i)=>'<rect x="'+(1+i%a*24)+'" y="'+(1+Math.floor(i/a)*24)+'" width="24" height="24" fill="'+(i<a*b-c?'#8cdaca':'white')+'" stroke="#17635c"/>').join('')+'</svg>'
+ if(kind!=='clock')return ''
+ const hand=(angle,length,width,color)=>'<path d="M0 0 V-'+length+'" transform="rotate('+angle+')" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round"/>'
+ return '<svg role="img" aria-label="Mặt đồng hồ" style="display:block;margin:auto;width:190px" viewBox="-102 -102 204 204"><circle r="99" fill="white" stroke="#17635c" stroke-width="3"/>'+Array.from({length:60},(_,i)=>'<path d="M0 -98 V-'+(i%5?94:90)+'" stroke="#17354a" transform="rotate('+i*6+')"/>'+(i%5?'':'<text text-anchor="middle" x="'+77*Math.sin(i*Math.PI/30)+'" y="'+(6-77*Math.cos(i*Math.PI/30))+'" font-size="16">'+(i/5||12)+'</text>')).join('')+hand(a/2,49,7,'#17354a')+hand(a*6,88,3,'#bc4620')+'<circle r="5" fill="#17354a"/></svg>'
+}
 const hasBook=()=>[3,5].includes(st.grade)
-const contents=()=>st.grade===5?GradeFive.toc:toc3
+const contents=()=>st.grade===5?GradeFive.toc:volumeNo===2?toc32:toc3
 const bookTitle=()=>'Toán '+st.grade+' · Kết nối tri thức'
 
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[rand(0,a.length-1)]
 function sample(n,hard){
+ if(n>=45)return second(n,hard)
  const mixed={7:[16,17,30],8:[1,2,3,4,5,6,7],15:[9,10,11,12,13,14],22:[16,17,18,19,20,21],29:[23,24,25,26,27,28],34:[30,31,32,33],35:[30,31,32,33],40:[36,37,38,39],41:[23,26,36,37],42:[38],43:[7,22,35],44:[8,15,22,29,35,40]}
  if(mixed[n])return sample(pick(mixed[n]),hard)
  let a=rand(2,9),b=rand(2,9),c=rand(1,9),x=rand(105,450),y=rand(11,99),k=hard?c:0
@@ -383,14 +520,14 @@ function sample(n,hard){
 }
 function banner(){
  if(!hasBook()&&!Access.adult())return ''
- return '<section class="panel line wrap" style="margin-top:18px;background:#e7f7f3"><div><h3>'+(hasBook()?bookTitle():'Soạn đề lớp '+st.grade)+'</h3><small>'+(hasBook()?(st.grade===5?'Tập 2 · 6 chủ đề · 40 bài':'Tập 1 · 7 chủ đề · 44 bài'):'Tạo bài tập từ tài liệu của bạn')+'</small></div><div class="btns">'+(hasBook()?btn('Luyện theo SGK','School.open()','primary'):'')+(Access.adult()?btn('Tạo đề bằng AI','School.open(true)'):'')+'</div></section>'
+ return '<section class="panel line wrap" style="margin-top:18px;background:#e7f7f3"><div><h3>'+(hasBook()?bookTitle():'Soạn đề lớp '+st.grade)+'</h3><small>'+(hasBook()?(st.grade===5?'Tập 2 · 6 chủ đề · 40 bài':'Tập 1 và 2 · 16 chủ đề · 81 bài'):'Tạo bài tập từ tài liệu của bạn')+'</small></div><div class="btns">'+(hasBook()?btn('Luyện theo SGK','School.open()','primary'):'')+(Access.adult()?btn('Tạo đề bằng AI','School.open(true)'):'')+'</div></section>'
 }
 function open(ai=false){
  if(ai&&!Access.adult())return Access.login()
  if(!ai&&!hasBook())return home()
  const math=hasBook(),toc=contents()
  page(0,'<div class="narrow">'+back()+'<section class="panel stack"><h2>'+(ai?'Soạn đề với AI · Lớp '+st.grade:bookTitle())+'</h2>'+
- (math?'<small>Tập '+(st.grade===5?2:1)+' · Câu hỏi mới theo chủ điểm của sách</small><label>Chủ đề<select id="chapter" style="max-width:100%" onchange="School.choose()">'+toc.map((c,i)=>'<option value="'+i+'">'+esc(c.title)+'</option>').join('')+'<option value="-1">Ôn tổng hợp nhiều chủ đề</option>'+(ai?'<option value="-2">Tài liệu riêng hoặc môn khác</option>':'')+'</select></label><div id="lessons"></div>':'')+
+ (math?(st.grade===3?'<label>Tập sách<select id="volume" onchange="School.volume(this.value)"><option value="1">Tập 1 · Bài 1–44</option><option value="2" '+(volumeNo===2?'selected':'')+'>Tập 2 · Bài 45–81</option></select></label>':'<small>Tập 2</small>')+'<small>Câu hỏi mới theo chủ điểm của sách</small><label>Chủ đề<select id="chapter" style="max-width:100%" onchange="School.choose()">'+chapterOptions(toc,ai)+'</select></label><div id="lessons"></div>':'')+
  '<div class="line wrap"><label>Mức độ<select id="level"><option>Cơ bản</option><option>Nâng cao</option></select></label><label>Số câu<select id="size"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label></div>'+
  (ai?'<label>Môn học<input id="sSubject" maxlength="65" value="'+(math?'Toán':'')+'"></label><label>Tên bài hoặc yêu cầu<textarea id="topic" maxlength="500" rows="2" placeholder="Ví dụ, tạo bài tương tự, thay số liệu"></textarea></label><label>Trích đoạn SGK · PDF hoặc TXT tối đa 5 MB<input id="sFile" type="file" accept=".txt,.pdf"></label><label>Nội dung tham khảo<textarea id="sText" rows="4" maxlength="6000" placeholder="Có thể dán nội dung thay cho tệp"></textarea></label><small>Chỉ gửi tài liệu được phép sử dụng, đã bỏ thông tin cá nhân. Khi tạo, Cloudflare xử lý tệp và dùng tối đa 6.000 ký tự đầu cùng yêu cầu. Có thể phát sinh chi phí Workers AI.</small>'+btn('Cài đặt Workers AI','Grade.workerOpen()'):'<small>Tạo trực tiếp trên thiết bị, không cần API. Sau khi nộp bài, em có thể xem gợi ý từng câu.</small>')+
  btn(ai?'Tạo bản nháp bằng Workers AI':'Tạo đề mới','School.run(this,'+ai+')','primary')+'<div role="status" id="sMsg"></div></section><div id="sPreview"></div></div>')
@@ -402,17 +539,18 @@ function choose(){
  $('lessons').innerHTML=c?'<label>Bài học<select style="max-width:100%" id="lesson"><option value="0">Cả chủ đề</option>'+c.lessons.map(l=>'<option value="'+l.id+'">'+esc(l.title)+'</option>').join('')+'</select></label>':$('chapter').value==='-1'?toc.map((t,i)=>'<label class="practice"><input type="checkbox" name="sMix" value="'+i+'"> '+esc(t.title)+'</label>').join(''):''
 }
 function local(ids,size,hard){
- let recent=new Set(st.custom.filter(d=>d.generated).slice(-2).flatMap(d=>d.qs.map(q=>q[4])))
+ let recent=new Set(st.custom.filter(d=>d.generated).slice(-2).flatMap(d=>d.qs.map((q,i)=>q[4]+(typeof d.figures?.[i]?.[0]==='string'?JSON.stringify(d.figures[i]):''))))
  const used=new Set(),out=[],cycle=[]
- const pools=shuffle(contents().map(c=>shuffle(c.lessons.map(l=>l.id).filter(id=>ids.includes(id)))).filter(a=>a.length))
+ const pools=shuffle((st.grade===3?[...toc3,...toc32]:contents()).map(c=>shuffle(c.lessons.map(l=>l.id).filter(id=>ids.includes(id)))).filter(a=>a.length))
  if(!pools.length)throw Error('Chưa chọn bài.')
  while(pools.some(a=>a.length))for(const pool of pools)if(pool.length)cycle.push(pool.pop())
  for(let i=0;i<size;i++){
   let n=cycle[i%cycle.length]
   for(let j=0;j<450;j++){
    let q=st.grade===5?GradeFive.generate(n,hard):sample(n,hard)
-   if(used.has(q.question)||j<100&&recent.has(q.question))continue
-   used.add(q.question);out.push(q);break
+   const key=q.question+(q.visual?JSON.stringify(q.visual):'')
+   if(used.has(key)||j<100&&recent.has(key))continue
+   used.add(key);out.push(q);break
   }
  }
  return out
@@ -424,7 +562,7 @@ async function storeSet(rows,name,label,generated,owner){
   return [String(j+1),await Access.digest(id,j,v),q.options,'',q.question]
  }))
  if(st!==owner||generated.ai&&!Access.adult())return
- const d={i,id,subject:name,title:label,generated,figures:rows.map(q=>q.net?1:q.pie),hints:rows.map(q=>q.hint),qs}
+ const d={i,id,subject:name,title:label,generated,figures:rows.map(q=>q.visual||(q.net?1:q.pie)),hints:rows.map(q=>q.hint),qs}
  st.custom.push(d)
  try{if(Access.adult())await Access.commit(changes);else await Accounts.write(st)}
  catch(e){owner.custom=owner.custom.filter(x=>x!==d);throw e}
@@ -456,7 +594,7 @@ async function run(button,ai){
   for(let j=0;j<size;j+=5){
    if(!msg.isConnected||!Access.adult()||owner!==st)return
    msg.textContent='Đang soạn câu '+(j+1)+' đến '+(j+5)+'…'
-   const r=await Grade.study('study',{grade:owner.grade,name,topic,detail,level,source,avoid:rows.map(q=>q.question.slice(0,120))})
+   const r=await Grade.study('study',{grade:owner.grade,name,topic:lesson&&owner.grade===3&&lesson>=45?toc[c].title+' · '+topic:topic,detail,level,source,avoid:rows.map(q=>q.question.slice(0,120))})
    for(let q of r.items)if(!rows.some(v=>norm(v.question)===norm(q.question)))rows.push(q)
   }
   if(!msg.isConnected||!Access.adult()||owner!==st)return
@@ -483,10 +621,11 @@ async function again(id){
 }
 function figure(d,j){
  const f=d.figures?.[j]
+ if(Array.isArray(f)&&typeof f[0]==='string'&&f.slice(1).every(Number.isInteger))return drawSecond(f)
  if(f===1)return '<svg style="display:block;margin:auto;width:190px;height:144px" viewBox="0 0 164 124" aria-label="Hình khai triển khối lập phương" role="img">'+[[1,0],[0,1],[1,1],[2,1],[3,1],[1,2]].map(([x,y])=>'<rect width="40" height="40" x="'+(2+x*40)+'" y="'+(2+y*40)+'" stroke="#17635c" fill="#b6eee0" stroke-width="2"/>').join('')+'</svg>'
  if(!Array.isArray(f)||f.length!==2||!f.every(Number.isInteger))return ''
  const [p,r]=f
  return '<div class="row wrap"><div aria-hidden="true" style="width:136px;height:136px;border-radius:50%;background:conic-gradient(#3165bd '+p+'%,#188768 0 '+(p+r)+'%,#fbac39 0)"></div><div>🔵 Đọc sách '+p+'%<br>🟢 Bơi '+r+'%<br>🟠 Vẽ</div></div>'
 }
-return {open,choose,run,banner,hint,again,figure}
+return {open,choose,run,banner,hint,again,figure,volume}
 })()
