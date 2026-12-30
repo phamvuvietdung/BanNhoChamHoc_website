@@ -1,0 +1,9 @@
+{
+ "name":"ban-nho-cham-hoc",
+ "main":"worker.mjs",
+ "compatibility_date":"2026-01-01",
+ "workers_dev":true,
+ "assets":{"directory":"./public","binding":"ASSETS"},
+ "ai":{"binding":"AI"},
+ "ratelimits":[{"name":"LIMIT","namespace_id":"281207","simple":{"limit":45,"period":60}}]
+}

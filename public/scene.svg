@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 244" preserveAspectRatio="none">
+<path fill="#a8e8cc" d="M0 230Q220 190 450 222Q685 100 846 192Q980 110 1080 134V244H0"/>
+<path fill="#83d59b" d="M0 244Q350 228 515 233Q660 171 860 209Q1000 152 1080 176V244"/>
+<path fill="#b4e677" d="M0 244Q400 252 610 221T1080 222V244"/>
+<g fill="white" opacity=".9"><path id="cloud" d="M0 42Q2 18 26 23C31 -7 78 -8 84 24Q111 20 113 42Z" transform="translate(473 64)"/><path d="M902 83Q903 62 929 64C933 27 978 29 984 60Q1016 54 1021 83Z"/></g>
+<g fill="#fffad4"><circle cx="580" cy="205" r="5"/><circle cx="597" cy="217" r="4"/><circle cx="978" cy="197" r="6"/><circle cx="1000" cy="207" r="4"/></g></svg>
