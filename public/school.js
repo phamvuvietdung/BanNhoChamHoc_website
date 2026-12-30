@@ -1,6 +1,124 @@
+const GradeFive=(()=>{
+// Biên soạn bài tập mới; đối chiếu mục lục và trang 4–67 của SGK đã cung cấp.
+const lessonRows=[
+[36,4,"Tỉ số. Tỉ số phần trăm",7,2],[37,8,"Tỉ lệ bản đồ và ứng dụng",7,2],[38,12,"Tìm hai số khi biết tổng và tỉ số",7,2],[39,15,"Tìm hai số khi biết hiệu và tỉ số",7,2],[40,18,"Tìm tỉ số phần trăm của hai số",7,2],[41,21,"Tìm giá trị phần trăm của một số",7,2],[42,23,"Máy tính cầm tay",7,2],[43,27,"Thực hành sử dụng máy tính cầm tay",7,1],[44,28,"Luyện tập chung về tỉ số",7,2],
+[45,30,"Thể tích của một hình",8,1],[46,33,"Xăng-ti-mét khối. Đề-xi-mét khối",8,2],[47,35,"Mét khối",8,2],[48,38,"Luyện tập chung về thể tích",8,2],
+[49,40,"Hình khai triển của hình lập phương, hình hộp chữ nhật và hình trụ",9,2],[50,44,"Diện tích xung quanh và toàn phần của hình hộp chữ nhật",9,3],[51,48,"Diện tích xung quanh và toàn phần của hình lập phương",9,2],[52,51,"Thể tích của hình hộp chữ nhật",9,2],[53,54,"Thể tích của hình lập phương",9,2],[54,58,"Thực hành tính toán và ước lượng thể tích",9,1],[55,60,"Luyện tập chung về hình khối",9,3],
+[56,64,"Các đơn vị đo thời gian",10,1],[57,67,"Cộng, trừ số đo thời gian",10,2],[58,71,"Nhân, chia số đo thời gian với một số",10,3],[59,76,"Vận tốc của một chuyển động đều",10,2],[60,78,"Quãng đường, thời gian của chuyển động đều",10,3],[61,82,"Thực hành ước lượng vận tốc, quãng đường, thời gian",10,2],[62,84,"Luyện tập chung về chuyển động đều",10,3],[63,87,"Thu thập, phân loại, sắp xếp số liệu",11,1],[64,90,"Biểu đồ hình quạt tròn",11,2],[65,94,"Tỉ số số lần lặp lại một sự kiện",11,1],[66,96,"Thực hành thu thập, phân tích và biểu diễn số liệu",11,2],[67,100,"Luyện tập chung về thống kê, xác suất",11,1],[68,103,"Ôn tập số tự nhiên, phân số, số thập phân",12,3],[69,107,"Ôn tập các phép tính với số tự nhiên, phân số, số thập phân",12,4],[70,111,"Ôn tập tỉ số, tỉ số phần trăm",12,2],[71,113,"Ôn tập hình học",12,4],[72,119,"Ôn tập đo lường",12,2],[73,121,"Ôn tập toán chuyển động đều",12,2],[74,123,"Ôn tập thống kê và xác suất",12,2],[75,128,"Ôn tập chung cuối năm",12,4]];
+const topics={7:"Tỉ số và các bài toán liên quan",8:"Thể tích và đơn vị đo thể tích",9:"Diện tích và thể tích hình khối",10:"Số đo thời gian và chuyển động đều",11:"Thống kê và xác suất",12:"Ôn tập cuối năm"};
+
+const toc=Object.entries(topics).map(([n,t])=>({
+ title:'Chủ đề '+n+' · '+t,
+ lessons:lessonRows.filter(row=>row[3]===+n).map(([id,page,name])=>({id,title:'Bài '+id+'. '+name+' · tr. '+page}))
+}))
+const fmt=n=>Number.isInteger(n)?String(n):String(Math.round(n*1e8)/1e8).replace(".",",");
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function shuffle(arr){let a=[...arr];for(let i=a.length-1;i>0;i--){let j=rand(0,i);[a[i],a[j]]=[a[j],a[i]]}return a}
+const Q=(prompt,answer,solution,hint,unit="",options=null)=>({prompt,answer:String(answer),solution,hint,unit,options});
+function mc(prompt,answer,wrong,solution,hint){return Q(prompt,answer,solution,hint,"",shuffle([answer,...wrong]))}
+function question(id,A,i=0){
+ const x=rand(2,8),y=rand(2,9),z=rand(2,7),k=rand(3,12),a=x+3,b=y+2,c=z+1,v=a*b*c,odd=i%2;
+ switch(Number(id)){
+ case 36: {let p=x*10+y;if(A){let total=200,part=2*p;return Q("Trong "+total+" bông hoa có "+part+" bông màu vàng. Viết tỉ số số hoa vàng và tổng số hoa dưới dạng phần trăm.",p,part+" / 200 = "+p+"/100 = "+p+"%.","Rút gọn phân số về mẫu 100.","%")} return odd?mc("Có "+x+" bút đỏ và "+(y+10)+" bút xanh. Tỉ số bút đỏ và bút xanh là?",x+"/"+(y+10),[(y+10)+"/"+x,x+"/"+(x+y+10),(y+10)+"/"+(x+y+10)],"Lấy số bút đỏ chia số bút xanh theo đúng thứ tự.","Số thứ nhất là tử số."):Q("Viết "+p+"/100 dưới dạng phần trăm.",p,p+"/100 = "+p+"%.","Mẫu số 100 biểu thị phần trăm.","%")}
+ case 37: {let scale=x*10000,d=y,real=d*scale/100;if(A&&odd)return Q("Một đường dài "+real+" m. Trên bản đồ tỉ lệ 1 : "+scale+", đường dài bao nhiêu cm?",d,real+" m = "+real*100+" cm. Chia "+scale+" được "+d+" cm.","Đổi về cm rồi chia mẫu số tỉ lệ.","cm");let d1=A?d+z:d;return Q("Bản đồ tỉ lệ 1 : "+scale+". "+(A?"Hai đoạn dài "+d+" cm và "+z+" cm. Tổng độ dài thật":"Đoạn đường dài "+d+" cm. Độ dài thật")+" là bao nhiêu mét?",d1*scale/100,d1+" × "+scale+" : 100 = "+d1*scale/100+" m.","Nhân tỉ lệ rồi đổi cm sang m.","m")}
+ case 38: case 39:{let p=x,q=x+y,total=(p+q)*k,delta=(q-p)*k,sum=Number(id)===38,known=sum?total:delta,parts=sum?p+q:q-p;let target=A?(sum?"hiệu":"tổng"):odd?"lớn":"bé",answer=A?(sum?delta:total):(odd?q:p)*k;return Q("Hai số có "+(sum?"tổng ":"hiệu ")+known+", tỉ số số bé : số lớn = "+p+" : "+q+". "+(A?"Tính "+target+" hai số.":"Tìm số "+target+"."),answer,"Một phần = "+known+" : "+parts+" = "+k+". Số bé "+p*k+", số lớn "+q*k+". Kết quả "+answer+".","Vẽ sơ đồ đoạn thẳng; tìm "+(sum?"tổng":"hiệu")+" số phần.")}
+ case 40:{let total=x*20,part=x*y,rest=total-part;return Q(A?"Câu lạc bộ có "+total+" bạn, "+part+" bạn thích bóng đá, còn lại thích bơi. Bao nhiêu phần trăm thích bơi?":"Tìm tỉ số phần trăm của "+part+" và "+total+".",A?100-5*y:5*y,(A?rest:part)+" : "+total+" × 100 = "+(A?100-5*y:5*y)+"%.",A?"Tìm số bạn còn lại trước.":"Chia số thứ nhất cho số thứ hai rồi nhân 100.","%")}
+ case 41:{let total=x*100,p=5*y,part=total*p/100;return Q(A?"Cửa hàng có "+total+" sản phẩm, đã bán "+p+"%. Còn bao nhiêu sản phẩm?":"Tìm "+p+"% của "+total+".",A?total-part:part,total+" × "+p+" : 100 = "+part+(A?". Còn "+total+" − "+part+" = "+(total-part):"")+".","Tìm giá trị phần trăm bằng phép nhân rồi chia 100.",A?"sản phẩm":"")}
+ case 42:case 43:{let price=(x+10)*1000,qty=y+10,t=price*qty;if(A)return Q("Mua "+qty+" quyển vở giá "+price+" đồng/quyển, trả "+(t+5000*z)+" đồng. Dùng máy tính tìm tiền thừa.",5000*z,qty+" × "+price+" = "+t+". Tiền thừa "+(t+5000*z)+" − "+t+" = "+5000*z+".","Tính tổng tiền mua trước.","đồng");return odd?Q("Dùng máy tính tính "+t+" : "+qty+".",price,t+" : "+qty+" = "+price+".","Bấm số bị chia trước."):Q("Dùng máy tính tính "+price+" × "+qty+".",t,price+" × "+qty+" = "+t+".","Bấm số, dấu nhân, số rồi dấu bằng.")}
+ case 44:return question([36,37,38,39,40,41][i%6],A,i);
+ case 45:{let cubes=(x+4)*y;return Q("Hình gồm "+(x+4)+" lớp, mỗi lớp "+y+" khối lập phương đơn vị. "+(A?"Bớt "+z+" khối. Còn bao nhiêu khối?":"Có tất cả bao nhiêu khối?"),A?cubes-z:cubes,(x+4)+" × "+y+" = "+cubes+(A?". "+cubes+" − "+z+" = "+(cubes-z):"")+".","Nhân số lớp với số khối mỗi lớp.","khối")}
+ case 46:{let val=x*1000+y*100;return A?Q("Tính "+x+" dm³ + "+y*100+" cm³ bằng cm³.",val,x+" dm³ = "+x*1000+" cm³. Cộng "+y*100+" được "+val+".","1 dm³ = 1000 cm³.","cm³"):odd?Q("Đổi "+val+" cm³ sang dm³.",val/1000,val+" : 1000 = "+fmt(val/1000)+".","Chia 1000.","dm³"):Q("Đổi "+fmt(val/1000)+" dm³ sang cm³.",val,fmt(val/1000)+" × 1000 = "+val+".","Nhân 1000.","cm³")}
+ case 47:{let m=x+y/10,coef=A?1000000:1000;return Q("Đổi "+fmt(m)+" m³ sang "+(A?"cm³":"dm³")+".",Math.round(m*coef),fmt(m)+" × "+coef+" = "+Math.round(m*coef)+".","1 m³ = 1000 dm³ = 1 000 000 cm³.",A?"cm³":"dm³")}
+ case 48:return question(odd?46:47,A,i);
+ case 49:{
+  if(i%3!==0){
+   let nets=rand(2,25),missing=rand(1,5)
+   return {...Q(`Mỗi tấm hình khai triển dưới đây gấp được một hình lập phương. Cần bao nhiêu ô vuông để làm ${nets} tấm${A?' nếu đã có '+missing+' ô rời và chỉ cần tính số ô còn thiếu':''}?`,6*nets-(A?missing:0),'','Đếm số ô của một tấm rồi tính cho tất cả các tấm.','ô'),net:true}
+  }
+  let q=[
+ ["Hình lập phương có bao nhiêu mặt hình vuông?","6",["4","5","8"],"Có 6 mặt vuông bằng nhau."],
+ ["Hình khai triển của hình trụ gồm?","2 hình tròn và 1 hình chữ nhật",["6 hình vuông","2 hình tam giác và 3 hình chữ nhật","1 hình tròn và 1 hình vuông"],"Hai đáy tròn và mặt xung quanh là hình chữ nhật."],
+ ["Hình hộp chữ nhật có bao nhiêu cặp mặt đối diện?","3",["2","4","6"],"6 mặt ghép thành 3 cặp đối diện."],
+ ["Mỗi mặt của hình lập phương có bao nhiêu cạnh?","4",["3","5","6"],"Mỗi mặt là hình vuông."],
+ ["Hình hộp chữ nhật có 6 mặt. Nếu bỏ một mặt làm nắp thì còn bao nhiêu mặt?","5",["3","4","6"],"6 − 1 = 5."],
+ ["Có "+x+" khối lập phương rời nhau. Tổng số mặt của các khối là?",String(6*x),[String(4*x),String(5*x),String(8*x)],x+" × 6 = "+6*x+"."]
+ ][rand(0,5)];return mc(...q,"Hình dung các mặt của hình khi mở ra.")}
+ case 50:{let sx=2*(a+b)*c,sp=sx+2*a*b,ans=A?sx+a*b:odd?sp:sx;return Q("Hộp dài "+a+" cm, rộng "+b+" cm, cao "+c+" cm. "+(A?"Tính diện tích bìa làm hộp không nắp.":"Tính diện tích "+(odd?"toàn phần":"xung quanh")+"."),ans,"Sxq = 2 × ("+a+" + "+b+") × "+c+" = "+sx+(A?". Cộng một đáy "+a*b:odd?". Cộng hai đáy "+2*a*b:"")+". Kết quả "+ans+".","Chu vi đáy × chiều cao; cộng các đáy cần dùng.","cm²")}
+ case 51:{let s=rand(2,39),f=A?5:odd?6:4;return Q("Khối lập phương cạnh "+s+" cm. "+(A?"Tính diện tích bìa hộp không nắp.":"Tính diện tích "+(odd?"toàn phần":"xung quanh")+"."),s*s*f,s+" × "+s+" × "+f+" = "+s*s*f+".","Tính diện tích một mặt rồi nhân số mặt.","cm²")}
+ case 52:return A?Q("Hộp chữ nhật có thể tích "+v+" cm³, dài "+a+" cm, rộng "+b+" cm. Tìm chiều cao.",c,v+" : ("+a+" × "+b+") = "+c+".","Thể tích chia diện tích đáy.","cm"):Q("Hộp chữ nhật dài "+a+" cm, rộng "+b+" cm, cao "+c+" cm. Tính thể tích.",v,a+" × "+b+" × "+c+" = "+v+".","Nhân ba kích thước.","cm³");
+ case 53:{let s=rand(2,39);return Q(A?"Có "+y+" khối lập phương rời nhau, cạnh "+s+" dm. Tổng thể tích?":"Khối lập phương cạnh "+s+" dm. Tính thể tích.",s**3*(A?y:1),s+" × "+s+" × "+s+" = "+s**3+(A?". Nhân "+y+" = "+s**3*y:"")+".","Nhân cạnh ba lần.","dm³")}
+ case 54:return Q("Thùng dạng hộp dài "+a*10+" cm, rộng "+b*10+" cm, cao "+c*10+" cm. "+(A?"Đặt một khối lập phương cạnh 10 cm vào thùng. Thể tích phần không gian còn lại?":"Ước lượng thể tích thùng theo dm³."),v-(A?1:0),"Đổi kích thước thành "+a+", "+b+", "+c+" dm. Nhân được "+v+" dm³"+(A?", trừ 1 dm³ còn "+(v-1):"")+".","Đổi kích thước ra dm trước.","dm³");
+ case 55:return question([49,50,51,52,53,54][i%6],A,i);
+ case 56:return A?Q("Đổi "+x+" giờ "+y*5+" phút "+z*5+" giây sang giây.",x*3600+y*300+z*5,x+" × 3600 + "+y*5+" × 60 + "+z*5+" = "+(x*3600+y*300+z*5)+".","1 giờ = 3600 giây.","giây"):odd?Q("Đổi "+x+" ngày sang giờ.",x*24,x+" × 24 = "+x*24+".","1 ngày = 24 giờ.","giờ"):Q("Đổi "+x+" giờ "+y*5+" phút sang phút.",x*60+y*5,x+" × 60 + "+y*5+" = "+(x*60+y*5)+".","1 giờ = 60 phút.","phút");
+ case 57:if(odd){
+  let m=rand(1,24),n=rand(31,59)
+  return Q(`Từ 8 giờ ${n} phút đến ${9+x} giờ ${m} phút cùng ngày${A?' có nghỉ '+k+' phút. Thời gian làm việc thực tế':' là'} bao nhiêu phút?`,(1+x)*60+m-n-(A?k:0),'','Đổi cả hai mốc thành phút và lấy mốc sau trừ mốc trước.'+(A?' Nhớ trừ lúc nghỉ.':''),'phút')
+ }
+ return Q(`${x} giờ ${y*5} phút + ${z} giờ 45 phút${A?' − '+k+' phút':''} bằng bao nhiêu phút?`,(x+z)*60+y*5+45-(A?k:0),'','Mỗi giờ có 60 phút. Đổi về cùng đơn vị trước khi tính.','phút')
+ case 58:{
+  let t=rand(61,179),m=odd?t*k:t
+  return Q(`${Math.floor(m/60)} phút ${m%60} giây ${odd?':':'×'} ${k}${A?' + '+x+' giây':''} bằng bao nhiêu giây?`,(odd?t:t*k)+(A?x:0),'','Đổi phút thành giây. Làm phép nhân hoặc chia trước.','giây')
+ }
+ case 59:case 60:case 61:{
+  let speed=rand(18,42)*2,minutes=rand(2,8)*30,d=speed*minutes/60,rest=A?k:0
+  if(id===61)return Q(`Đi bộ đều trong ${a*10} giây, An đi được ${a*(y+8)} m. Với vận tốc đó, trong ${A?k+' phút':'100 giây'} An đi được bao nhiêu mét?`,a*(y+8)/(a*10)*(A?k*60:100),'','Tính số mét trong một giây rồi nhân số giây cần đi.','m')
+  const h='Tính thời gian xe chạy, đổi phút sang giờ. Quãng đường bằng vận tốc nhân thời gian.'
+  if(id===59)return Q(`Xe đi ${d} km trong ${minutes+rest} phút${A?', gồm '+rest+' phút nghỉ':''}. Vận tốc khi chạy đều là bao nhiêu?`,speed,'',h,'km/h')
+  if(odd)return Q(`Xe chạy đều với vận tốc ${speed} km/h trong ${minutes+rest} phút${A?', tính cả '+rest+' phút dừng':''}. Xe đi được bao nhiêu ki-lô-mét?`,d,'',h,'km')
+  return Q(`Xe đi ${d} km với vận tốc ${speed} km/h${A?', dừng nghỉ thêm '+rest+' phút':''}. Tổng thời gian là bao nhiêu phút?`,minutes+rest,'','Chia quãng đường cho vận tốc, đổi ra phút và tính cả thời gian nghỉ nếu có.','phút')
+ }
+ case 62:return question(rand(56,61),A,i)
+ case 63:{
+  let values=Array.from({length:9},()=>rand(1,9)),m=A?x:5
+  return Q(`Số sách 9 bạn đọc được là ${values.join(', ')}. Có mấy bạn đọc ${A?'từ '+m+' đến '+(m+2)+' quyển (kể cả hai đầu)':'ít nhất 5 quyển'}?`,values.filter(v=>v>=m&&(!A||v<=m+2)).length,'','Đánh dấu từng số thỏa mãn, kể cả các số xuất hiện nhiều lần.','bạn')
+ }
+ case 64:{
+  let p=rand(12,50),r=rand(10,35),n=k*100
+  return {...Q(`Biểu đồ sở thích của ${n} bạn. Mỗi bạn chọn một hoạt động. Có bao nhiêu bạn chọn ${A?'vẽ':'đọc sách'}? (Đọc sách ${p}%, bơi ${r}%, còn lại là vẽ.)`,k*(A?100-p-r:p),'','Cả hình tròn ứng với 100%. Tìm tỉ lệ cần dùng rồi nhân với tổng số bạn và chia 100.','bạn'),pie:[p,r]}
+ }
+ case 65:{
+  let n=rand(15,45),m=rand(2,n-2),v=A?n-m:m
+  return mc(`Tung đồng xu ${n} lần, mặt hình xuất hiện ${m} lần, còn lại là mặt số. Tỉ số số lần xuất hiện mặt ${A?'số':'hình'} so với tổng số lần tung là bao nhiêu?`,v+'/'+n,[(v-1)+'/'+n,(v+1)+'/'+n,n+'/'+v],'','Xác định số lần xảy ra sự kiện cần tìm, đặt trên tổng số lần thử.')
+ }
+ case 66:return Q(`Lớp thu được ${a} kg giấy ngày đầu, ${b} kg ngày sau và ${c} kg ngày cuối. ${A?'Để đủ '+(a+b+c+k)+' kg cần thêm bao nhiêu?':'Tổng cộng có bao nhiêu ki-lô-gam giấy?'}`,A?k:a+b+c,'','Lập bảng ba ngày rồi tính tổng.','kg')
+ case 67:return question(rand(63,66),A,i)
+ case 68:case 69:{
+  let m=rand(105,980),r=rand(11,99)
+  if(id===68)return odd?Q(`Viết ${m}/${A?1000:100} dưới dạng số thập phân.`,m/(A?1000:100),'','Đếm số chữ số 0 ở mẫu để đặt dấu phẩy.'):Q(`Làm tròn ${m*1000+r*10} đến hàng ${A?'chục nghìn':'nghìn'}.`,Math.round((m*1000+r*10)/(A?10000:1000))*(A?10000:1000),'','Xét chữ số ngay bên phải hàng cần làm tròn.')
+  if(odd)return Q(`Tính (${fmt(m/10)} − ${fmt(r/10)}) × ${A?fmt(x/10):x}.`,(m-r)*x/(A?100:10),'','Tính trong ngoặc trước, chú ý số chữ số ở phần thập phân.')
+  return Q(`Tính ${x}/10 + ${r}/100${A?' − '+z+'/100':''}. Viết kết quả theo dạng thập phân.`,(10*x+r-(A?z:0))/100,'','Quy đồng về mẫu 100 rồi cộng, trừ tử số.')
+ }
+ case 70:return question(rand(36,41),A,i)
+ case 71:if(odd)return question(rand(49,53),A,i)
+ return A?Q(`Hình thang có hai đáy ${a+b} m và ${b} m, cao ${c} m. Tính diện tích.`,(a+2*b)*c/2,'','Nhân tổng độ dài hai đáy với chiều cao rồi chia đôi.','m²'):Q(`Tính diện tích tam giác đáy ${a} cm, cao ${b} cm.`,a*b/2,'','Nhân độ dài đáy với chiều cao tương ứng rồi chia đôi.','cm²')
+ case 72:if(odd)return question([46,47,56,57][rand(0,3)],A,i)
+ return Q(`Đổi ${a} ha ${k*100} m² ra ${A?'km²':'m²'}.`,(a*10000+k*100)/(A?1000000:1),'','1 ha bằng 10 000 m² và 1 km² bằng 100 ha.',A?'km²':'m²')
+ case 73:return question(rand(59,61),A,i)
+ case 74:return question(rand(63,66),A,i)
+ case 75:return question(rand(68,74),A,i)
+ default:throw Error('Bài không hợp lệ')
+ }
+}
+function generate(id,hard){
+ const q=question(id,hard,rand(0,59))
+ let ans=q.answer,options=q.options
+ if(!options){
+  const n=Number(ans),unit=q.unit?(q.unit==='%'?'':' ')+q.unit:''
+  ans=fmt(n)+unit
+  let values=new Set([ans]),step=10**-((fmt(n).split(',')[1]||'').length)
+  for(const delta of shuffle([-1,1,-2,2,-5,5,10,3,4,6])){
+   let v=n+delta*step
+   if(v>=0&&values.size<4)values.add(fmt(v)+unit)
+  }
+  options=shuffle([...values])
+ }
+ return {question:q.prompt,options,correctIndex:options.indexOf(ans),hint:q.hint,pie:q.pie,net:q.net}
+}
+return {toc,generate}
+})()
 // Mục lục từ phamvuvietdung/ToanLop3, src/data/toc.ts
 const School=(()=>{
-const toc=[
+const toc3=[
  {
   "title": "Chủ đề 1: Ôn tập và bổ sung",
   "lessons": [
@@ -213,7 +331,10 @@ const toc=[
   ]
  }
 ]
-const lessons=toc.flatMap(c=>c.lessons)
+const hasBook=()=>[3,5].includes(st.grade)
+const contents=()=>st.grade===5?GradeFive.toc:toc3
+const bookTitle=()=>'Toán '+st.grade+' · Kết nối tri thức'
+
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[rand(0,a.length-1)]
 function sample(n,hard){
  const mixed={7:[16,17,30],8:[1,2,3,4,5,6,7],15:[9,10,11,12,13,14],22:[16,17,18,19,20,21],29:[23,24,25,26,27,28],34:[30,31,32,33],35:[30,31,32,33],40:[36,37,38,39],41:[23,26,36,37],42:[38],43:[7,22,35],44:[8,15,22,29,35,40]}
@@ -261,31 +382,35 @@ function sample(n,hard){
  return make('Một '+(n===31?'túi đường nặng ':'chai nước chứa ')+y+unit+'. '+a+' '+(n===31?'túi':'chai')+' như vậy'+(hard?' và thêm '+k+unit:'')+' có tổng cộng bao nhiêu?',y*a+k,'Tìm tổng của các phần bằng nhau trước.',unit)
 }
 function banner(){
- if(st.grade!==3&&!Access.adult())return ''
- return '<section class="panel line wrap" style="margin-top:18px;background:#e7f7f3"><div><h3>'+(st.grade===3?'Toán 3 · Kết nối tri thức':'Soạn đề lớp '+st.grade)+'</h3><small>'+(st.grade===3?'Tập 1 · 7 chủ đề · 44 bài':'Tạo bài tập từ tài liệu của bạn')+'</small></div><div class="btns">'+(st.grade===3?btn('Luyện theo SGK','School.open()','primary'):'')+(Access.adult()?btn('Tạo đề bằng AI','School.open(true)'):'')+'</div></section>'
+ if(!hasBook()&&!Access.adult())return ''
+ return '<section class="panel line wrap" style="margin-top:18px;background:#e7f7f3"><div><h3>'+(hasBook()?bookTitle():'Soạn đề lớp '+st.grade)+'</h3><small>'+(hasBook()?(st.grade===5?'Tập 2 · 6 chủ đề · 40 bài':'Tập 1 · 7 chủ đề · 44 bài'):'Tạo bài tập từ tài liệu của bạn')+'</small></div><div class="btns">'+(hasBook()?btn('Luyện theo SGK','School.open()','primary'):'')+(Access.adult()?btn('Tạo đề bằng AI','School.open(true)'):'')+'</div></section>'
 }
 function open(ai=false){
  if(ai&&!Access.adult())return Access.login()
- if(!ai&&st.grade!==3)return home()
- const math=st.grade===3
- page(0,'<div class="narrow">'+back()+'<section class="panel stack"><h2>'+(ai?'Soạn đề với AI · Lớp '+st.grade:'Toán 3 · Kết nối tri thức')+'</h2>'+
- (math?'<small>Tập 1 · Câu hỏi mới theo chủ điểm của sách</small><label>Chủ đề<select id="chapter" style="max-width:100%" onchange="School.choose()">'+toc.map((c,i)=>'<option value="'+i+'">'+esc(c.title)+'</option>').join('')+'<option value="-1">Ôn tổng hợp nhiều chủ đề</option>'+(ai?'<option value="-2">Tài liệu riêng hoặc môn khác</option>':'')+'</select></label><div id="lessons"></div>':'')+
+ if(!ai&&!hasBook())return home()
+ const math=hasBook(),toc=contents()
+ page(0,'<div class="narrow">'+back()+'<section class="panel stack"><h2>'+(ai?'Soạn đề với AI · Lớp '+st.grade:bookTitle())+'</h2>'+
+ (math?'<small>Tập '+(st.grade===5?2:1)+' · Câu hỏi mới theo chủ điểm của sách</small><label>Chủ đề<select id="chapter" style="max-width:100%" onchange="School.choose()">'+toc.map((c,i)=>'<option value="'+i+'">'+esc(c.title)+'</option>').join('')+'<option value="-1">Ôn tổng hợp nhiều chủ đề</option>'+(ai?'<option value="-2">Tài liệu riêng hoặc môn khác</option>':'')+'</select></label><div id="lessons"></div>':'')+
  '<div class="line wrap"><label>Mức độ<select id="level"><option>Cơ bản</option><option>Nâng cao</option></select></label><label>Số câu<select id="size"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label></div>'+
- (ai?'<label>Môn học<input id="sSubject" maxlength="65" value="'+(math?'Toán':'')+'"></label><label>Tên bài hoặc yêu cầu<textarea id="topic" maxlength="500" rows="2" placeholder="Ví dụ, tạo bài tương tự, thay số liệu"></textarea></label><label>Trích đoạn SGK · PDF hoặc TXT tối đa 5 MB<input id="sFile" type="file" accept=".txt,.pdf"></label><label>Nội dung tham khảo<textarea id="sText" rows="4" maxlength="6000" placeholder="Có thể dán nội dung thay cho tệp"></textarea></label><small>Chỉ gửi tài liệu được phép sử dụng, đã bỏ thông tin cá nhân. Khi tạo, Cloudflare xử lý tệp và dùng tối đa 6.000 ký tự đầu cùng yêu cầu. Có thể phát sinh chi phí Workers AI.</small>'+btn('Cài đặt Workers AI','Grade.workerOpen()'):'<small>Tạo trực tiếp trên thiết bị, không cần API. Khi ôn tập, em có thể mở gợi ý ở từng câu.</small>')+
+ (ai?'<label>Môn học<input id="sSubject" maxlength="65" value="'+(math?'Toán':'')+'"></label><label>Tên bài hoặc yêu cầu<textarea id="topic" maxlength="500" rows="2" placeholder="Ví dụ, tạo bài tương tự, thay số liệu"></textarea></label><label>Trích đoạn SGK · PDF hoặc TXT tối đa 5 MB<input id="sFile" type="file" accept=".txt,.pdf"></label><label>Nội dung tham khảo<textarea id="sText" rows="4" maxlength="6000" placeholder="Có thể dán nội dung thay cho tệp"></textarea></label><small>Chỉ gửi tài liệu được phép sử dụng, đã bỏ thông tin cá nhân. Khi tạo, Cloudflare xử lý tệp và dùng tối đa 6.000 ký tự đầu cùng yêu cầu. Có thể phát sinh chi phí Workers AI.</small>'+btn('Cài đặt Workers AI','Grade.workerOpen()'):'<small>Tạo trực tiếp trên thiết bị, không cần API. Sau khi nộp bài, em có thể xem gợi ý từng câu.</small>')+
  btn(ai?'Tạo bản nháp bằng Workers AI':'Tạo đề mới','School.run(this,'+ai+')','primary')+'<div role="status" id="sMsg"></div></section><div id="sPreview"></div></div>')
  if(math)choose()
 }
 function choose(){
+ const toc=contents()
  const c=toc[+$('chapter').value]
  $('lessons').innerHTML=c?'<label>Bài học<select style="max-width:100%" id="lesson"><option value="0">Cả chủ đề</option>'+c.lessons.map(l=>'<option value="'+l.id+'">'+esc(l.title)+'</option>').join('')+'</select></label>':$('chapter').value==='-1'?toc.map((t,i)=>'<label class="practice"><input type="checkbox" name="sMix" value="'+i+'"> '+esc(t.title)+'</label>').join(''):''
 }
 function local(ids,size,hard){
  let recent=new Set(st.custom.filter(d=>d.generated).slice(-2).flatMap(d=>d.qs.map(q=>q[4])))
- const used=new Set(),out=[],cycle=shuffle(ids.slice())
+ const used=new Set(),out=[],cycle=[]
+ const pools=shuffle(contents().map(c=>shuffle(c.lessons.map(l=>l.id).filter(id=>ids.includes(id)))).filter(a=>a.length))
+ if(!pools.length)throw Error('Chưa chọn bài.')
+ while(pools.some(a=>a.length))for(const pool of pools)if(pool.length)cycle.push(pool.pop())
  for(let i=0;i<size;i++){
   let n=cycle[i%cycle.length]
   for(let j=0;j<450;j++){
-   let q=sample(n,hard)
+   let q=st.grade===5?GradeFive.generate(n,hard):sample(n,hard)
    if(used.has(q.question)||j<100&&recent.has(q.question))continue
    used.add(q.question);out.push(q);break
   }
@@ -299,22 +424,22 @@ async function storeSet(rows,name,label,generated,owner){
   return [String(j+1),await Access.digest(id,j,v),q.options,'',q.question]
  }))
  if(st!==owner||generated.ai&&!Access.adult())return
- const d={i,id,subject:name,title:label,generated,hints:rows.map(q=>q.hint),qs}
+ const d={i,id,subject:name,title:label,generated,figures:rows.map(q=>q.net?1:q.pie),hints:rows.map(q=>q.hint),qs}
  st.custom.push(d)
  try{if(Access.adult())await Access.commit(changes);else await Accounts.write(st)}
  catch(e){owner.custom=owner.custom.filter(x=>x!==d);throw e}
  if(get(id))setup(id)
 }
 async function run(button,ai){
- const owner=st,msg=$('sMsg'),preview=$('sPreview'),size=+$('size').value,level=$('level').value
- const c=st.grade===3?+$('chapter').value:-2,lesson=c>=0?+$('lesson').value:0
+ const toc=contents(),owner=st,msg=$('sMsg'),preview=$('sPreview'),size=+$('size').value,level=$('level').value
+ const c=hasBook()?+$('chapter').value:-2,lesson=c>=0?+$('lesson').value:0
  const chapters=c===-1?[...document.querySelectorAll('[name=sMix]:checked')].map(x=>+x.value):c>=0?[c]:[]
  if(c===-1&&!chapters.length)return msg.textContent='Hãy chọn ít nhất một chủ đề.'
  const ids=lesson?[lesson]:chapters.flatMap(i=>toc[i].lessons.map(l=>l.id))
- const topic=lesson?lessons[lesson-1].title:chapters.map(i=>toc[i].title).join(', ')
+ const topic=lesson?toc[c].lessons.find(l=>l.id===lesson).title:chapters.map(i=>toc[i].title).join(', ')
  const name=ai?$('sSubject').value.trim():'Toán',detail=ai?$('topic').value.trim():''
  const label=(topic||detail||name).slice(0,100)+' · '+level+(ai?' · AI':'')
- if(!name||ai&&ids.length&&norm(name)!=='toán')return msg.textContent='Nhập môn học. Với môn khác ở lớp 3, chọn “Tài liệu riêng hoặc môn khác”.'
+ if(!name||ai&&ids.length&&norm(name)!=='toán')return msg.textContent='Nhập môn học. Với môn khác ở lớp này, chọn “Tài liệu riêng hoặc môn khác”.'
  button.disabled=true;preview.innerHTML='';msg.textContent='Đang tạo đề…'
  try{
   if(!ai)return await storeSet(local(ids,size,level==='Nâng cao'),name,label,{ai,ids,size,level},owner)
@@ -349,12 +474,19 @@ async function run(button,ai){
  }catch(e){msg.textContent=ai?e.message:'Chưa lưu được đề, hãy kiểm tra bộ nhớ.'}
  finally{button.disabled=false}
 }
-function hint(d,j){return d.hints?.[j]?'<details class="note"><summary style="cursor:pointer">💡 Gợi ý làm bài</summary><p>'+esc(d.hints[j])+'</p></details>':''}
+function hint(d,j){return d.hints?.[j]?'<details class="note"><summary style="cursor:pointer">💡 Gợi ý cách giải</summary><p>'+esc(d.hints[j])+'</p></details>':''}
 async function again(id){
  const d=get(id),cfg=d.generated
- if(st.grade!==3||cfg?.ai||!cfg?.ids)return home()
+ if(grade(d.i)!==st.grade||!hasBook()||cfg?.ai||!cfg?.ids)return home()
  try{await storeSet(local(cfg.ids,cfg.size,cfg.level==='Nâng cao'),'Toán',d.title,cfg,st)}
  catch{alert('Không tạo được đề mới. Hãy kiểm tra bộ nhớ.')}
 }
-return {open,choose,run,banner,hint,again}
+function figure(d,j){
+ const f=d.figures?.[j]
+ if(f===1)return '<svg style="display:block;margin:auto;width:190px;height:144px" viewBox="0 0 164 124" aria-label="Hình khai triển khối lập phương" role="img">'+[[1,0],[0,1],[1,1],[2,1],[3,1],[1,2]].map(([x,y])=>'<rect width="40" height="40" x="'+(2+x*40)+'" y="'+(2+y*40)+'" stroke="#17635c" fill="#b6eee0" stroke-width="2"/>').join('')+'</svg>'
+ if(!Array.isArray(f)||f.length!==2||!f.every(Number.isInteger))return ''
+ const [p,r]=f
+ return '<div class="row wrap"><div aria-hidden="true" style="width:136px;height:136px;border-radius:50%;background:conic-gradient(#3165bd '+p+'%,#188768 0 '+(p+r)+'%,#fbac39 0)"></div><div>🔵 Đọc sách '+p+'%<br>🟢 Bơi '+r+'%<br>🟠 Vẽ</div></div>'
+}
+return {open,choose,run,banner,hint,again,figure}
 })()

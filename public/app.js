@@ -33,7 +33,7 @@ function openSub(i){
 }
 function setup(id){
  let d=get(id);sub=d.i
- page(0,'<div class="narrow">'+btn(esc(subject(sub))+' · Lớp '+st.grade,'openSub('+sub+')','plain')+'<section class="panel stack"><h2>'+esc(title(d))+'</h2><p>'+byId(id).length+' ý · '+minutes(d)+' phút · Điểm tính đều theo từng ý.</p>'+([6,7].includes(sub)?'<p class="note">Câu chưa có đáp án sẽ chờ chấm.</p>':'')+'<label class="practice"><input id="practice" type="checkbox" '+(d.generated?'checked':'')+'> Ôn tập không tính giờ, kiểm tra sau mỗi câu</label>'+btn('Làm đề gốc','begin('+idarg(d)+',false)','primary')+'<small>Giữ nguyên thứ tự câu hỏi và các ý trong đề.</small>'+btn('Làm đề đảo câu hỏi','begin('+idarg(d)+',true)')+'<small>Đổi thứ tự câu hỏi. Các ý dùng chung đoạn đọc hoặc hình vẫn ở cùng nhau.</small>'+(Access.adult()?'<details><summary>Đáp án và hướng dẫn chấm</summary>'+esc(Access.guide(id))+byId(id).map(q=>'<p>'+esc(q[0]+' · '+(q[1]||'Chờ chấm'))+'</p>').join('')+'</details>'+btn('Chỉnh sửa đáp án','edit('+idarg(d)+')','plain'):'')+'</section></div>')
+ page(0,'<div class="narrow">'+btn(esc(subject(sub))+' · Lớp '+st.grade,'openSub('+sub+')','plain')+'<section class="panel stack"><h2>'+esc(title(d))+'</h2><p>'+byId(id).length+' ý · '+minutes(d)+' phút · Điểm tính đều theo từng ý.</p>'+([6,7].includes(sub)?'<p class="note">Câu chưa có đáp án sẽ chờ chấm.</p>':'')+'<label class="practice"><input id="practice" type="checkbox" '+(d.generated?'checked':'')+'> Ôn tập không tính giờ. Cả hai chế độ đều chấm sau khi nộp bài.</label>'+btn('Làm đề gốc','begin('+idarg(d)+',false)','primary')+'<small>Giữ nguyên thứ tự câu hỏi và các ý trong đề.</small>'+btn('Làm đề đảo câu hỏi','begin('+idarg(d)+',true)')+'<small>Đổi thứ tự câu hỏi. Các ý dùng chung đoạn đọc hoặc hình vẫn ở cùng nhau.</small>'+(Access.adult()?'<details><summary>Đáp án và hướng dẫn chấm</summary>'+esc(Access.guide(id))+byId(id).map(q=>'<p>'+esc(q[0]+' · '+(q[1]||'Chờ chấm'))+'</p>').join('')+'</details>'+btn('Chỉnh sửa đáp án','edit('+idarg(d)+')','plain'):'')+'</section></div>')
 }
 function begin(id,mix){start(id,$('practice').checked?0:1,null,mix)}
 function minutes(d){return [40,20,40,40,30,20,40,40][d.i]||20}
@@ -60,36 +60,27 @@ function start(id,mode,retry,mix=mode===1){
  cur={id,mode,mix,order:groups.flat(),retry:!!retry,pos:0,ans:{},checked:{},end:Date.now()+60000*minutes(d)}
  persist();draw()
 }
-function resume(){cur=st.draft[person()];cur.mix??=cur.mode===1;draw()}
+function resume(){cur=st.draft[person()];cur.checked={};delete cur.verdict;delete cur.sending;cur.mix??=cur.mode===1;draw()}
 function persist(){st.draft[person()]=cur;save()}
 const norm=x=>String(x??'').normalize('NFC').trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/[.!?]+$/,'').trim()
-function right(j){return cur.verdict?.[j]===true}
 function jump(n){cur.pos=n;persist();draw()}
 function writeAnswer(j,value){
- if(cur.checked[j])return
+ if(cur.sending||cur.submitted)return
  cur.ans[j]=value;persist()
  let done=cur.order.filter(k=>norm(cur.ans[k])).length
+ if($('earlySubmit'))$('earlySubmit').hidden=done!==cur.order.length
  $('countDone').textContent=done;$('progressDone').value=done
  let g=grouped(cur.id,cur.order).find(a=>a.includes(j))
  $('nav'+g[0])?.classList?.toggle('filled',g.every(k=>norm(cur.ans[k])))
 }
 function selectPart(j,k){
- if(cur.checked[j])return
+ if(cur.sending||cur.submitted)return
  writeAnswer(j,byId(cur.id)[j][2][k])
-}
-async function checkPage(){
- let a=grouped(cur.id,cur.order).find(g=>g.includes(cur.order[cur.pos]))
- let empty=a.find(j=>!norm(cur.ans[j]))
- if(empty!==undefined){$('sheetNotice').textContent='Em hãy điền đủ các ý trước khi kiểm tra.';$('field'+empty)?.focus();return}
- let c=cur
- for(let j of a){(c.verdict??={})[j]=await Access.matches(c.id,j,c.ans[j]);c.checked[j]=true}
- if(c!==cur)return
- persist();draw(false)
 }
 function questionBody(group){
  const {id,ans,checked}=cur,d=get(id),qs=byId(id),first=group[0],q=qs[first],part=q[0].split(' · ')[0]
  const ui=first<d.qs.length?d.ui?.[part]:null,idx=j=>{let k=qs[j][0].split(' · ')[1];return Number(k)?Number(k)-1:'abcd'.indexOf(k)}
- const result=j=>!checked[j]?'':'<small class="reply '+(!Grade.has(qs[j][1])?'':right(j)?'good':'bad')+'">'+(!Grade.has(qs[j][1])?'Chờ chấm':right(j)?'Đúng rồi!':Access.adult()?'Đáp án · '+esc(qs[j][1]):'Chưa đúng')+'</small>'
+ const result=()=>''
  const field=(j,long=false)=>{let attrs=' id="field'+j+'" aria-label="Câu '+esc(qs[j][0])+'" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" '+(checked[j]?'readonly':'')+' oninput="writeAnswer('+j+',this.value)"'
  return long?'<textarea rows="4" placeholder="Viết câu trả lời…" '+attrs+'>'+esc(ans[j])+'</textarea>':'<input class="blank" placeholder="Nhập đáp án" '+attrs+' value="'+esc(ans[j])+'">'}
  const radio=(j,k,desc)=>'<input class="tick" type="radio" name="ans'+j+'" '+(k?'':'id="field'+j+'"')+' aria-label="'+esc(qs[j][0]+' · '+desc)+'" '+(checked[j]?'disabled':'')+' '+(ans[j]===qs[j][2][k]?'checked':'')+' onchange="selectPart('+j+','+k+')">'
@@ -113,27 +104,28 @@ function questionBody(group){
  if(ui?.type==='write')return '<h3>Reorder the words to make sentences.</h3>'+group.map(j=>'<label class="sentence">'+esc((idx(j)+1)+'. '+ui.lines[idx(j)])+field(j)+result(j)+'</label>').join('')
  if(ui?.type==='mc')return group.map(j=>'<section><b>'+esc(qs[j][0].split(' · ')[1]+'. '+ui.rows[idx(j)][0])+'</b>'+(qs[j][3]?'<img class="mcDiagram" src="'+esc(qs[j][3])+'" alt="Minh họa">':'')+options(j,ui.rows[idx(j)].slice(1))+result(j)+'</section>').join('')
  return group.map(j=>{let [n,a,o,img,t,manual]=qs[j]
- return (t&&(!img||j<d.qs.length||qs[j][7]||d.i>=6)?'<h3>'+esc(qs[j][7]?.prompt||t)+'</h3>':'')+(img?'<div class="zoom"><img class="optimg" src="'+esc(img)+'" onclick="this.parentElement.classList.toggle(\'big\')" alt="Minh họa câu '+esc(n)+'"></div>':'')+(manual&&!o.length?'<small>Ghi câu trả lời bằng chữ, nêu rõ từng ý. Giáo viên sẽ xem lại.</small>':'')+(o.length?options(j):field(j,true))+result(j)}).join('')
+ return (t&&(!img||j<d.qs.length||qs[j][7]||d.i>=6)?'<h3>'+esc(qs[j][7]?.prompt||t)+'</h3>':'')+School.figure(d,j)+(img?'<div class="zoom"><img class="optimg" src="'+esc(img)+'" onclick="this.parentElement.classList.toggle(\'big\')" alt="Minh họa câu '+esc(n)+'"></div>':'')+(manual&&!o.length?'<small>Ghi câu trả lời bằng chữ, nêu rõ từng ý. Giáo viên sẽ xem lại.</small>':'')+(o.length?options(j):field(j,true))+result(j)}).join('')
 }
 function draw(scroll=true){
- let {id,mode,order,pos,ans,checked}=cur,d=get(id),qs=byId(id),groups=grouped(id,order),idx=groups.findIndex(g=>g.includes(order[pos])),group=groups[idx],done=group.every(j=>checked[j]),count=order.filter(j=>norm(ans[j])).length
+ let {id,mode,order,pos,ans,checked}=cur,d=get(id),qs=byId(id),groups=grouped(id,order),idx=groups.findIndex(g=>g.includes(order[pos])),group=groups[idx],count=order.filter(j=>norm(ans[j])).length
  let label=g=>{let v=qs[g[0]][0].split(' · ')[0];return v.includes('Câu')?v:'Câu '+v}
  let nav=k=>'jump('+order.indexOf(groups[k][0])+')'
  let navs=groups.map((g,k)=>'<button id="nav'+g[0]+'" class="'+(k===idx?'sel ':'')+(g.every(j=>norm(ans[j]))?'filled':'')+'" onclick="'+nav(k)+'">'+esc(label(g))+'</button>').join('')
- let next=mode!==1&&!done?btn('Kiểm tra','checkPage()','primary'):idx+1<groups.length?btn('Câu tiếp',nav(idx+1),'primary'):btn('Nộp bài','finish()','primary')
- page(mode===2?1:0,'<div class="narrow work"><div class="line wrap">'+btn('Lưu và thoát','home()','plain')+'<b>'+esc(subject(d.i)+' · '+title(d))+'</b><small>'+(mode===2?'Săn kho báu':cur.mix?'Đề đảo câu hỏi':'Đề gốc')+'</small>'+(mode===1?'<b id="clock"></b>':'')+'</div><article class="panel stack sheet"><div class="line"><h2>'+esc(label(group))+'</h2><small>Đã trả lời <b id="countDone">'+count+'</b>/'+order.length+' ý</small></div><progress id="progressDone" value="'+count+'" max="'+order.length+'"></progress>'+questionBody(group)+(mode===0?School.hint(d,group[0]):'')+'<div role="status" id="sheetNotice"></div><div class="line">'+(idx?btn('Câu trước',nav(idx-1)):'<span></span>')+next+'</div></article><div class="btns questionNav">'+navs+(mode===1&&idx+1<groups.length?btn('Nộp bài','finish()'):'')+'</div></div>',scroll)
+ let next=idx+1<groups.length?btn('Câu tiếp',nav(idx+1),'primary'):btn('Nộp bài','finish()','primary')
+ page(mode===2?1:0,'<div class="narrow work"><div class="line wrap">'+btn('Lưu và thoát','home()','plain')+'<b>'+esc(subject(d.i)+' · '+title(d))+'</b><small>'+(mode===2?'Săn kho báu':cur.mix?'Đề đảo câu hỏi':'Đề gốc')+'</small>'+(mode===1?'<b id="clock"></b>':'')+'</div><article class="panel stack sheet"><div class="line"><h2>'+esc(label(group))+'</h2><small>Đã trả lời <b id="countDone">'+count+'</b>/'+order.length+' ý</small></div><progress id="progressDone" value="'+count+'" max="'+order.length+'"></progress>'+questionBody(group)+'<div role="status" id="sheetNotice"></div><div class="line">'+(idx?btn('Câu trước',nav(idx-1)):'<span></span>')+next+'</div></article><div class="btns questionNav">'+navs+(idx+1<groups.length?'<span id="earlySubmit" '+(count===order.length?'':'hidden')+'>'+btn('Nộp bài','finish()')+'</span>':'')+'</div></div>',scroll)
  Wires.mount()
  if(mode===1){let tick=()=>{let s=Math.ceil((cur.end-Date.now())/1000);if(s<=0)return finish(true);$('clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};timer=setInterval(tick,1000);tick()}
 }
 async function finish(force=false){
- if(cur.sending)return
+ if(cur.sending||cur.submitted)return
  let {id,mode,order,ans,retry}=cur,bad=[],total=order.length,good=0
  if(!force&&order.some(j=>!norm(ans[j]))&&!confirm('Vẫn còn câu trống. Nộp bài ngay?'))return
  for(let [j,pieces] of Object.entries(cur.pieces||{}))if(!ans[j]&&pieces.some(norm))ans[j]=pieces.map(x=>x.trim()||'…').join(' | ')
- clearInterval(timer);let c=cur;c.sending=true
+ clearInterval(timer);let c=cur;c.sending=true;ans={...ans}
  let verdict={}
  try{await Promise.all(order.map(async j=>{verdict[j]=await Access.matches(id,j,ans[j])}))}finally{delete c.sending}
  if(c!==cur)return
+ c.submitted=true
  st.log.unshift({verdict,mix:!!cur.mix,order,id,p:person(),at:new Date().toLocaleString('vi-VN'),mode,bad,good,total,retry,ans});delete st.draft[person()];review(0,true)
 }
 function optionFigures(q){
@@ -141,9 +133,15 @@ function optionFigures(q){
 }
 function review(n,automatic=false){
  let x=st.log[n],d=get(x.id);if(x.order){Grade.score(x);save()}
- page(2,'<div class="narrow">'+back()+'<div class="panel center stack"><h2>'+(Grade.pending(x)?'Đã nhận bài':x.mode===2?((x.points??x.good*10)>=x.total*6?'🏆 Mở được kho báu!':'Cùng thử lại nhé!'):'Kết quả luyện tập')+'</h2><div class="score">'+Grade.mark(x)+'</div><p>'+esc(subject(d.i)+' · '+title(d))+' · Đạt trọn điểm '+Number(x.good)+'/'+Number(x.total)+' ý</p>'+(x.bad.length?btn('Luyện lại '+x.bad.length+' câu sai','start('+idarg(d)+',0,st.log['+n+'].bad)','primary'):Grade.pending(x)?'':'<b>Chính xác tất cả các câu!</b>')+(d.generated&&!d.generated.ai&&st.grade===3?btn('Tạo đề tương tự','School.again('+idarg(d)+')'):'')+btn('Làm lại toàn bộ','start('+idarg(d)+','+x.mode+',null,'+!!x.mix+')')+'</div>'+'<div id="grading"></div>'+x.bad.map(j=>{let q=byId(d.id)[j];return '<div class="panel"><b>'+esc(q[0]+' · '+q[4])+'</b>'+(q[3]?'<img class="optimg" src="'+q[3]+'">':'')+optionFigures(q)+'<p>Em chọn '+esc(x.ans[j]||'–')+'</p>'+(Access.adult()?'<b style="color:green">Đáp án '+esc(q[1]||'Xem nhận xét hoặc hỏi giáo viên')+'</b>':'')+'</div>'}).join('')+'</div>')
+ page(2,'<div class="narrow">'+back()+'<div class="panel center stack"><h2>'+(Grade.pending(x)?'Đã nhận bài':x.mode===2?((x.points??x.good*10)>=x.total*6?'🏆 Mở được kho báu!':'Cùng thử lại nhé!'):'Kết quả luyện tập')+'</h2><div class="score">'+Grade.mark(x)+'</div><p>'+esc(subject(d.i)+' · '+title(d))+' · Đạt trọn điểm '+Number(x.good)+'/'+Number(x.total)+' ý</p>'+(x.bad.length?btn('Luyện lại '+x.bad.length+' câu sai','start('+idarg(d)+',0,st.log['+n+'].bad)','primary'):Grade.pending(x)?'':'<b>Chính xác tất cả các câu!</b>')+(d.generated&&!d.generated.ai&&grade(d.i)===st.grade?btn('Tạo đề tương tự','School.again('+idarg(d)+')'):'')+btn('Làm lại toàn bộ','start('+idarg(d)+','+x.mode+',null,'+!!x.mix+')')+'</div>'+'<div id="grading"></div>'+x.bad.map(j=>{let q=byId(d.id)[j];return '<div class="panel"><b>'+esc(q[0]+' · '+(q[4]||''))+'</b>'+School.figure(d,j)+School.hint(d,j)+(q[3]?'<img class="optimg" src="'+q[3]+'">':'')+optionFigures(q)+'<p>Em chọn '+esc(x.ans[j]||'–')+'</p>'+(Access.adult()?'<b style="color:green">Đáp án '+esc(q[1]||'Xem nhận xét hoặc hỏi giáo viên')+'</b>':'')+'</div>'}).join('')+'</div>')
  if(Access.adult())Grade.show(n,automatic)
- if(x.order)$('app').insertAdjacentHTML('beforeend','<details class="panel narrow"><summary>Xem lại câu trả lời đã nộp</summary>'+x.order.map(j=>'<p><b>'+esc(byId(d.id)[j][0])+'</b> · '+esc(x.ans[j]||'Bỏ trống')+'</p>').join('')+'</details>')
+ if(x.order){
+  const qs=byId(d.id)
+  $('app').insertAdjacentHTML('beforeend','<details class="panel narrow"><summary>Xem lại câu trả lời đã nộp'+(d.hints?' và gợi ý':'')+'</summary>'+x.order.map(j=>{
+   const state=x.wait?.includes(j)?'Chờ chấm':x.bad.includes(j)?'Chưa đạt trọn điểm':'Đúng'
+   return '<section><p><b>'+esc(qs[j][0])+' · '+state+'</b> '+esc(qs[j][4]||'')+'</p>'+School.figure(d,j)+'<p>Em trả lời · '+esc(x.ans[j]||'Bỏ trống')+'</p>'+School.hint(d,j)+'</section>'
+  }).join('')+'</details>')
+ }
 }
 function quest(){page(1,'<div class="panel center stack"><h2>🏝️ Săn kho báu</h2><p>Chọn môn và vượt qua tối đa 5 câu ngẫu nhiên. Trả lời đúng ít nhất 60% để mở rương!</p></div><div class="grid">'+(subjects().map(i=>btn(esc(subject(i)),'start(list('+i+')[Math.floor(Math.random()*list('+i+').length)].id,2)','tile')).join('')||'Thêm đề để chơi.')+'</div>')}
 function profile(){page(3,'<div class="narrow">'+back()+(Accounts.active()?'<div class="userbar"><b>@'+esc(Accounts.username())+'</b>'+btn('Đăng xuất','Accounts.logout()')+'</div>':Accounts.bar())+'<form class="panel stack" onsubmit="event.preventDefault();setProfile()"><h2>Hồ sơ học tập</h2><label>Tên học sinh<input id="who" maxlength="36" required value="'+esc(st.name)+'"></label><label>Khối<select id="gr">'+grades()+'</select></label><label>Lớp học<input id="cl" placeholder="Ví dụ 5A" value="'+esc(st.cls)+'"></label><label>Nhóm<input id="tm" placeholder="Ví dụ Nhóm 1" value="'+esc(st.team)+'"></label><button class="primary">Lưu hồ sơ</button><small>'+(Accounts.active()?'Kết quả được giữ theo tài khoản khi đổi tên hoặc lên lớp.':'Tạo tài khoản để học với hồ sơ riêng. Kết quả khách vẫn nằm trong hồ sơ khách.')+'</small></form></div>')}
