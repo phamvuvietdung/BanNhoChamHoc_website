@@ -10,8 +10,7 @@ BẠN NHỎ CHĂM HỌC · TÀI KHOẢN HỌC SINH
 
 BẠN NHỎ CHĂM HỌC · PHÂN QUYỀN VÀ NỐI CẶP
 
-Ứng dụng luôn mở ở chế độ học sinh. Chọn Phụ huynh / Giáo viên, chọn đúng vai trò
-và nhập mã đã nhận riêng. Hai mã dùng chung cho từng vai trò, không có trong ZIP.
+Ứng dụng mở ở chế độ học sinh. Chọn Phụ huynh / Giáo viên và nhập mã chung. Cả hai có cùng quyền. Mã được cấp riêng ngoài kho mã nguồn.
 Bấm Khóa trước khi đưa thiết bị cho học sinh. Đổi thẻ hoặc 5 phút không hoạt động
 sẽ tự khóa. Thay đổi hồ sơ học sinh cũng đưa ứng dụng về chế độ học sinh.
 

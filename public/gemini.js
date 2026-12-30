@@ -9,9 +9,9 @@ const Gemini=(()=>{
   revision++;controller?.abort();controller=new AbortController();active=null
  }
  function forget(){stop();vault=null}
- function unlock(key,role){
+ function unlock(key){
   stop()
-  vault={key,id:'localGemini.v1.'+role+'.'+(Accounts.username()?'user:'+Accounts.username():'guest')}
+  vault={key,id:'localGemini.v2.adult.'+(Accounts.username()?'user:'+Accounts.username():'guest')}
  }
  function saved(){try{return !!vault&&!!localStorage.getItem(vault.id)}catch{return false}}
  async function read(v){
@@ -79,7 +79,7 @@ const Gemini=(()=>{
    <label>Khóa API Gemini<input type="password" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="256" placeholder="Dán khóa từ Google AI Studio"></label>
    <label>Mô hình<select><option value="">Tự chọn Gemini Flash khả dụng</option></select></label>
    <label class="keep"><input type="checkbox">Lưu mã hóa trên trình duyệt này</label>
-   <small>Mặc định chỉ dùng đến khi khóa phiên người lớn. Khóa đã lưu chỉ dùng cho hồ sơ và vai trò hiện tại. Chỉ lưu trên máy riêng. Không lưu trong bản sao lưu.</small>
+   <small>Mặc định chỉ dùng đến khi khóa phiên người lớn. Khóa đã lưu chỉ dùng cho hồ sơ hiện tại. Người biết mã chung có thể dùng khóa trong cùng hồ sơ. Chỉ lưu trên máy riêng. Không lưu trong bản sao lưu.</small>
    <button class="primary" data-test>Kiểm tra và dùng Gemini</button>
    <p role="status" aria-live="polite"></p>
    <small>Khi bật Gemini, ứng dụng gửi tệp bạn chọn nhận diện hoặc câu thiếu đáp án cùng bài làm tới Google để chấm trong phiên người lớn. Hãy loại bỏ thông tin cá nhân và kiểm tra lại điểm.</small>
@@ -102,7 +102,7 @@ const Gemini=(()=>{
   find('[data-stop]').onclick=()=>{stop();reset()}
   find('[data-delete]').onclick=()=>{
    stop()
-   try{localStorage.removeItem(v.id);reset();tell('Đã xóa khóa Gemini của hồ sơ và vai trò này trên trình duyệt.')}catch{tell('Không xóa được khóa. Kiểm tra quyền lưu trữ của trình duyệt.')}
+   try{localStorage.removeItem(v.id);reset();tell('Đã xóa khóa Gemini của hồ sơ này trên trình duyệt.')}catch{tell('Không xóa được khóa. Kiểm tra quyền lưu trữ của trình duyệt.')}
   }
   find('[data-worker]').onclick=()=>{close();Grade.workerOpen()}
   test.onclick=async()=>{
