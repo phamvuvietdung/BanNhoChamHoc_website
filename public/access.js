@@ -56,16 +56,16 @@ const Access=(()=>{
   if(key)return manage()
   let modal=document.createElement('dialog')
   modal.className='roleBox'
-  modal.innerHTML='<form class="stack"><h2>Phụ huynh / Giáo viên</h2><label>Mã mở khóa<input type="password" name="secret" required autocomplete="off" placeholder="Dán mã chung"></label><small>Phiên tự khóa sau 5 phút không hoạt động hoặc khi chuyển sang thẻ khác. Bấm Khóa trước khi giao máy cho học sinh.</small><div role="alert"></div><button class="primary">Mở khóa</button><button type="button">Quay lại</button></form>'
+  modal.innerHTML='<form class="stack"><h2>Phụ huynh / Giáo viên</h2><div class="btns"><button type="button" data-scan>Quét mã QR</button><button type="button" data-pick>Chọn ảnh QR</button></div><input type="file" data-file accept="image/png,image/jpeg,image/webp" hidden><video playsinline muted hidden style="width:100%;max-height:35vh;border-radius:14px"></video><small>Ảnh và camera chỉ được xử lý trên máy. Bạn cũng có thể nhập mã bên dưới.</small><label>Mã mở khóa<input type="password" name="secret" required autocomplete="off" placeholder="Dán mã chung"></label><small>Phiên tự khóa sau 5 phút không hoạt động hoặc khi chuyển sang thẻ khác. Bấm Khóa trước khi giao máy cho học sinh.</small><div role="alert"></div><button class="primary">Mở khóa</button><button type="button" data-back>Quay lại</button></form>'
   document.body.append(modal);let form=modal.querySelector('form')
   modal.onclose=()=>modal.remove()
-  form.querySelector('[type=button]').onclick=()=>modal.close()
+  form.querySelector('[data-back]').onclick=()=>modal.close()
   form.onsubmit=async e=>{
    e.preventDefault();let b=form.querySelector('.primary');b.disabled=true
    try{await unlock(form.elements.secret.value);if(!modal.open)return lock();modal.close();home()}
    catch{if(key)lock();form.querySelector('[role=alert]').textContent='Chưa mở được. Kiểm tra lại mã chung.';form.elements.secret.value='';b.disabled=false}
   }
-  modal.showModal()
+  modal.showModal();attachScanner(modal,form)
  }
  for(let event of ['pointerdown','keydown','input'])document.addEventListener(event,reset,true)
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&key)lock()})
