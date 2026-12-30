@@ -6,7 +6,7 @@ const Grade=(()=>{
  function workerOpen(){if(!Access.adult())return Access.login();
  let d=document.createElement('dialog')
  d.style='width:min(530px,94vw);border:none;border-radius:20px;color:#193850;padding:22px'
- d.innerHTML=`<div class="stack"><div class="line"><h2>Chấm bài AI</h2><button id="gclose">Đóng</button></div>
+ d.innerHTML=`<div class="stack"><div class="line"><h2>Workers AI · Tạo đề và chấm bài</h2><button id="gclose">Đóng</button></div>
  <b>Có đáp án → chấm trực tiếp trên máy</b><p>Chỉ gửi câu thiếu đáp án khi đã có bài làm. AI nhận câu hỏi, các lựa chọn và câu trả lời qua Cloudflare Workers AI. Không nhập thông tin cá nhân. Giáo viên cần kiểm tra điểm AI.</p>
  <label>Địa chỉ Worker của giáo viên<input id="ghost" value="${esc(host)}" placeholder="https://ten-ung-dung.ten-ban.workers.dev"></label>
  <label>Mã chấm bài<input id="gcode" type="password" autocomplete="off" placeholder="GRADING_CODE"></label>
@@ -72,5 +72,12 @@ const Grade=(()=>{
  }catch(e){issue=google?Gemini.describe(e):'Không kết nối được hoặc phản hồi không hợp lệ. Kiểm tra Worker và thử lại.'}
  finally{busy=false;if(st.log.includes(x)){score(x);save()}if(msg.isConnected&&st.log.includes(x)){review(st.log.indexOf(x));if($('gmsg'))$('gmsg').textContent=issue||'Cần giáo viên bổ sung đáp án.'}}
  }
- return {open,workerOpen,workerOn:()=>!!code,stopWorker(){code=''},button,has,score,pending,mark,show,run,forget(){code=''}}
+ async function study(path,data){
+  if(!Access.adult()||!code||!['extract','study'].includes(path))throw Error('Cần bật Workers AI trong phiên người lớn.')
+  const pdf=path==='extract'
+  const r=await fetch(host+'/api/'+path,{method:'POST',headers:{'Content-Type':pdf?'application/pdf':'application/json',Authorization:'Bearer '+code},body:pdf?data:JSON.stringify(data),credentials:'omit',redirect:'error',signal:AbortSignal.timeout(90000)})
+  if(!r.ok)throw Error(({401:'Sai mã chấm bài.',503:'Worker chưa đặt GRADING_CODE.',422:'Không đọc được PDF. Hãy dán đoạn văn bản.',429:'Đã đạt giới hạn. Vui lòng thử lại sau.',413:'Tài liệu quá dài. Hãy chọn đoạn ngắn hơn.'})[r.status]||'AI chưa tạo được bộ câu hợp lệ. Hãy thử lại hoặc chọn luyện theo SGK.')
+  return r.json()
+ }
+ return {study,open,workerOpen,workerOn:()=>!!code,stopWorker(){code=''},button,has,score,pending,mark,show,run,forget(){code=''}}
 })()

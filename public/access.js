@@ -28,6 +28,12 @@ const Access=(()=>{
   bank=model;overrides=changes;key=k;reset()
   for(let d of st.custom)for(let [j,q] of d.qs.entries())if(q[1]&&!isHash(q[1]))overrides[d.id+'_'+j]=q[1]
   for(let [n,v] of Object.entries(st.keys))if(!isHash(v))overrides[n]=v
+  for(const d of st.custom.filter(d=>d.generated))for(const [j,q] of d.qs.entries()){
+   const name=d.id+'_'+j
+   if(!isHash(q[1])||Object.hasOwn(changes,name))continue
+   for(const v of q[2])if(await digest(d.id,j,v)===q[1]){changes[name]=v;break}
+  }
+  if(seq!==epoch||!key)throw Error()
   await commit({})
   if(seq!==epoch)throw Error()
   Gemini.unlock(wrapping)
@@ -70,5 +76,5 @@ const Access=(()=>{
  for(let event of ['pointerdown','keydown','input'])document.addEventListener(event,reset,true)
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&key)lock()})
  window.addEventListener('pagehide',()=>{if(key)lock()})
- return {login,lock,commit,matches,isHash,value,adult:()=>!!key,guide:id=>bank?.[id]?.guide||'',suggest:(id,j)=>bank?.[id]?.values[j]||'',label:()=>'Phụ huynh / Giáo viên'}
+ return {login,lock,commit,digest,matches,isHash,value,adult:()=>!!key,guide:id=>bank?.[id]?.guide||'',suggest:(id,j)=>bank?.[id]?.values[j]||'',label:()=>'Phụ huynh / Giáo viên'}
 })()
