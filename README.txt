@@ -18,14 +18,14 @@ sẽ tự khóa. Thay đổi hồ sơ học sinh cũng đưa ứng dụng về c
 Sau khi mở khóa, vào môn học, chọn đề, mở Đáp án và hướng dẫn chấm hoặc Chỉnh sửa
 đáp án. Thay đổi được lưu trên trình duyệt hiện tại. Hãy sao lưu trong Lớp học.
 Chỉ mở bản sao lưu tin cậy. Nếu dùng chung máy, cất mã riêng, không lưu cùng mã
-nguồn hay cung cấp bản sao lưu cho học sinh. Vào Chấm bài AI khi đang mở khóa
+nguồn hay cung cấp bản sao lưu cho học sinh. Vào Cài đặt AI · Gemini → Phương án khác khi đang mở khóa
 để cấu hình Worker. Không gửi thông tin nhận dạng học sinh đi chấm.
 
 Bài nối có hai cột. Kéo từ chấm bên trái sang ô bên phải hoặc chọn lần lượt hai
 ô. Mỗi ô bên phải chỉ nhận một dây. Nối lại cùng cặp để gỡ, chọn ô khác để đổi.
 Dùng Tab và Enter nếu dùng bàn phím. Nhấn Xóa các dây để làm lại nhóm hiện tại.
 A. Cách dùng
-Mở https://ban-nho-cham-hoc-3726.tunedflint131072.chatgpt.site
+Mở https://ban-nho-cham-hoc.phamvuvietdung.workers.dev
 Nếu đang dùng phiên cũ, nhấn Ctrl + F5. Trước khi chuyển máy hoặc đổi tên miền,
 vào Lớp học > Tải bản sao lưu. Điểm, đề đã nhập và hồ sơ chỉ lưu ở trình duyệt.
 Sau khi đổi tên miền, dùng Khôi phục từ bản sao lưu trên trình duyệt mới.
@@ -73,13 +73,13 @@ B. Đưa lên web bằng Windows 10/11
    Lưu mã trong trình quản lý mật khẩu. Không dùng mật khẩu tài khoản.
    Không đưa mã vào mã nguồn, file ZIP hay đường dẫn. Dùng lại lệnh trên để đổi mã.
 5. Vào trang workers.dev vừa tạo hoặc đường dẫn ChatGPT ở phần A.
-   Bấm Chấm bài AI ở đầu danh sách môn. Nhập địa chỉ Worker nếu chưa có, mã vừa đặt
+   Bấm Cài đặt AI · Gemini → Phương án khác → Cấu hình Cloudflare. Nhập địa chỉ Worker nếu chưa có, mã vừa đặt
    và chọn Bật tự chấm khi nộp bài. Mở đề mẫu, làm đủ ba câu rồi nộp.
    Câu đầu chấm theo B. Hai câu còn lại mới gửi đến AI. Phần Chấm bài AI
    chỉ lưu cấu hình trong bộ nhớ đến khi tải lại trang. Bấm Tắt và quên mã
    trước khi giao máy cho người khác. Không phát mã cho học sinh.
 6. Mã này dùng Cloudflare Workers AI qua binding AI. Không cần khóa Gemini để chấm.
-   Nhận diện đề bằng Gemini trong màn hình nhập cũ là chức năng khác, tùy chọn.
+   Gemini là lựa chọn đầu tiên cho nhận diện và chấm bài. Worker là phương án thay thế.
    Khi chấm, hệ thống gửi câu thiếu đáp án, các lựa chọn và câu trả lời.
    Không nhập thông tin nhận dạng. Chỉ bật trên thiết bị của giáo viên.
    Mỗi máy có kho riêng. Khi học sinh làm trên máy khác, không có đồng bộ

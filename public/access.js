@@ -14,7 +14,7 @@ const Access=(()=>{
  }
  function lock(){
   epoch++;key=null;role='';bank=null;overrides={};clearTimeout(lockTimer)
-  document.querySelectorAll('dialog').forEach(e=>e.remove());Grade.forget()
+  document.querySelectorAll('dialog').forEach(e=>e.remove());Grade.forget();Gemini.forget()
   if(db)home()
  }
  async function unlock(chosen,code){
@@ -30,6 +30,7 @@ const Access=(()=>{
   for(let [n,v] of Object.entries(st.keys))if(!isHash(v))overrides[n]=v
   await commit({})
   if(seq!==epoch)throw Error()
+  Gemini.unlock(wrapping,role)
  }
  const isHash=a=>/^#[a-f0-9]{64}$/.test(a)
  async function commit(entries){

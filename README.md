@@ -2,7 +2,7 @@
 
 Ứng dụng ôn tập và làm bài kiểm tra cho học sinh tiểu học. Kho hiện có **76 đề với 1.084 câu và ý** cho lớp 3 và lớp 5.
 
-[Mở ứng dụng](https://ban-nho-cham-hoc-3726.tunedflint131072.chatgpt.site/) · [Hướng dẫn sử dụng và triển khai](README.txt) · [Mẫu nhập đề](DE_MAU.txt)
+[Mở ứng dụng](https://ban-nho-cham-hoc.phamvuvietdung.workers.dev/) · [Hướng dẫn sử dụng và triển khai](README.txt) · [Mẫu nhập đề](DE_MAU.txt)
 
 ## Bắt đầu học
 
@@ -21,6 +21,15 @@
 - Mở **Phụ huynh / Giáo viên** bằng mã riêng để thêm đề, xem hoặc sửa đáp án. Khóa lại trước khi giao thiết bị cho học sinh.
 - Ứng dụng ưu tiên đáp án đã lưu. Câu thiếu đáp án có thể chờ giáo viên chấm hoặc dùng AI nếu đã cấu hình và có đủ dữ kiện. Hãy kiểm tra điểm AI trước khi sử dụng.
 - Trong **Kết quả**, điểm trung bình chỉ tính các lượt đã chấm xong, bao gồm cả lượt luyện lại.
+
+### Google AI Studio · Gemini
+
+1. Mở khóa **Phụ huynh / Giáo viên** và chọn **Cài đặt AI · Gemini**. Chuẩn bị khóa từ [Google AI Studio](https://aistudio.google.com/apikey) trước khi mở khóa vì chuyển thẻ sẽ khóa phiên người lớn.
+2. Dán khóa vào ô mật khẩu. Nếu muốn sử dụng lại trên máy riêng, tích **Lưu mã hóa trên trình duyệt này**. Chọn **Kiểm tra và dùng Gemini**. Ứng dụng kiểm tra danh sách mô hình rồi gửi một yêu cầu thử ngắn đến Google. Có thể phát sinh phí. Nếu đổi mô hình, hãy kiểm tra lại.
+3. Khi kết nối thành công, có thể nhận diện đề hoặc mở **Kết quả → Xem bài → Chấm câu đang chờ**. Đáp án có sẵn luôn được ưu tiên. Chỉ các câu thiếu đáp án, đủ văn bản và có bài làm mới được gửi chấm. Kiểm tra văn bản không đảm bảo mô hình hỗ trợ mọi định dạng tệp.
+4. Khi khóa phiên, khóa Gemini đang dùng bị xóa khỏi bộ nhớ ứng dụng. Để sử dụng bản lưu, mở lại đúng hồ sơ và vai trò, để trống ô khóa rồi bấm kiểm tra. **Tắt phiên** giữ bản lưu. **Xóa khóa đã lưu** gỡ bản lưu trên trình duyệt này, không thu hồi khóa tại Google.
+
+Khóa lưu riêng bằng AES-GCM theo mã mở khóa vai trò và hồ sơ trên trình duyệt hiện tại, không nằm trong bản sao lưu. Người có cùng mã vai trò và quyền mở hồ sơ trên thiết bị có thể dùng bản lưu. Không lưu trên máy chung. Ứng dụng gửi khóa trong tiêu đề HTTPS trực tiếp đến Google, không qua Worker. Thiết bị hoặc tiện ích trình duyệt không đáng tin cậy vẫn có thể làm lộ khóa trong lúc sử dụng. Không gửi dữ liệu nhận dạng học sinh cho AI.
 
 ### Thêm đề
 
