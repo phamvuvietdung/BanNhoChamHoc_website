@@ -366,14 +366,119 @@ const Adventure=(()=>{
   }
   loop()
  }
+ // Each fork starts with stairs. Its upper path is optional and rejoins before combat.
+ function course(k,ground){
+  const stage=k%5,week=Games.week(k)
+  const layouts=[
+   'fence mob stairs pit wall mob spikes',
+   'stairs pit fence mob wall spikes mob',
+   'wall mob stairs fence pit mob spikes mob',
+   'spikes mob fence stairs wall pit mob stairs pit fence mob',
+   'stairs pit wall mob spikes mob stairs fence pit wall mob'
+  ]
+  const blocks=[],bridges=[],foes=[],coins=[],pitch=258
+  const coin=(x,h)=>coins.push({x,y:ground-h,taken:false})
+  const parts=layouts[stage].split(' ')
+  const half={pit:38+stage*3+(week%3)*2,fence:31,stairs:90,wall:29,spikes:24}
+  const rise={wall:64+(week%3)*7,fence:50,stairs:66,spikes:28,pit:0}
+  for(const [i,type] of parts.entries()){
+   const x=285+i*pitch
+   if(type==='mob'){
+    foes.push(x);coin(x-92,54);coin(x+88,54);continue
+   }
+   const b={type,x,l:x-half[type],r:x+half[type],h:rise[type]}
+   blocks.push(b)
+   if(type==='stairs'){
+    // The gaps fit within a 155-unit running jump, including the uphill jump.
+    const heights=[138,163+week%3*4,163]
+    heights.forEach((h,j)=>{
+     const left=x+[65,258,463][j],len=[127,135,128][j]
+     bridges.push({l:left,r:left+len,h,last:j===2})
+     for(let dx=24;dx<len;dx+=40)coin(left+dx,h+43)
+    })
+    // Bonus coins trace the jumping arcs between the upper platforms.
+    coin(x+224,266);coin(x+429,285)
+    coin(x-72,65);coin(x,109);coin(x+72,65)
+   }else{
+    coin(x-67,72);coin(x,parts[i-2]==='stairs'?118:128);coin(x+67,70)
+   }
+  }
+  return {blocks,bridges,foes,coins,end:285+parts.length*pitch}
+ }
+ function stairHeight(b,x){
+  return 22*(3-Math.min(2,Math.floor((Math.abs(x-b.x)+18)/36)))
+ }
+ function terrainArt(a,g,track,ground,cam,width,t,z,water){
+  const edge='#322a49',light=['#93dd58','#ffd070','#59e2ce','#e3faff','#ff9954','#fff5d1','#bd9dff'][z]
+  const shade=['#377c53','#be7032','#21879a','#708ec4','#b85147','#b189ca','#6651ac'][z]
+  const visible=b=>b.r>=cam-48&&b.l<=cam+width+48
+  for(const b of track.blocks){
+   if(!visible(b))continue
+   const {x,l,r,h,type}=b
+   if(type==='spikes'){
+    a.at(x,ground,()=>a.path('M-26 0L-17 -22L-9 -8L0 -29L10 -8L18 -21L26 0Z','#fe7962','#823954'))
+   }else if(type==='pit'){
+    const fill=g.createLinearGradient(0,ground-12,0,ground+78)
+    fill.addColorStop(0,'#392947');fill.addColorStop(1,water?'#187ab7':'#140f29')
+    a.box(l,ground-5,r-l,100,fill)
+    for(const side of [l-7,r-5]){
+     a.box(side,ground-3,12,95,'#412d48',3)
+     for(let i=0;i<4;i++)a.box(side,ground+21*i,12,16,'#875465',2)
+     a.box(side-4,ground-7,20,10,'#ffbd58',3,edge)
+    }
+    for(let i=0;i<4;i++){
+     const y=ground+66+Math.sin(3*t+i)*4
+     a.box(l+9+i*(r-l-18)/4,y,(r-l-18)/4,4,water?'#88f7ff':'#a179dc',2)
+    }
+    a.at(x,ground+25+Math.sin(t*4)*3,()=>a.path('M-12 -6L0 2L12 -6L12 0L0 9L-12 0Z','#ffc575'))
+   }else if(type==='fence'){
+    for(const y of [-32,-13])a.box(l-4,ground+y,r-l+8,10,'#b66b3b',3,edge)
+    for(let i=-1;i<=1;i++)a.at(x+i*22,ground,()=>{
+     a.path('M-8 0V-40L0 -50L8 -40V0Z','#ed9c51',edge)
+     a.box(-5,-38,4,35,'#ffcc76',2)
+     for(const y of [-27,-8])a.disk(1,y,2.5,2.5,'#5b4250')
+    })
+   }else if(type==='wall'){
+    a.box(l,ground-h,r-l,h+3,edge,3)
+    const row=(h-8)/4
+    for(let i=0;i<4;i++){
+     const y=ground-row*(i+1),split=i%2?[0,15,43,58]:[0,29,58]
+     for(let j=1;j<split.length;j++){
+      const left=l+split[j-1]+1,w=split[j]-split[j-1]-2
+      a.box(left,y+1,w,row-2,i%2?'#917fb4':'#8274a2',2)
+      a.box(left+2,y+2,w-4,3,'#c5b5d9',1)
+     }
+    }
+    a.box(l-4,ground-h,r-l+8,10,light,4,edge)
+    a.at(x,ground-h/2,()=>a.path('M-12 2L0 -10L12 2H5V12H-5V2Z','#ffde82',edge))
+   }else if(type==='stairs'){
+    for(let i=-2;i<=2;i++){
+     const y=ground-stairHeight(b,x+i*36),left=x+i*36-18
+     a.box(left,y,36,ground-y+3,shade,3,edge)
+     a.box(left+4,y+7,6,ground-y-9,'#ffffff38',2)
+     a.box(left,y,36,8,light,3,edge)
+     a.disk(left+18,y+14,3,3,'#ffef9a')
+    }
+   }
+  }
+  for(const b of track.bridges){
+   if(!visible(b))continue
+   const w=b.r-b.l,y=ground-b.h
+   a.box(b.l+7,y+5,w-14,21,shade,12,edge)
+   for(let i=18;i<w-8;i+=23)a.disk(b.l+i,y+16,4,4,'#fff2a4',edge)
+   a.box(b.l,y,w,13,light,6,edge)
+   a.box(b.l+6,y+2,w-12,3,'#ffffffaa',2)
+   for(const x of [b.l+7,b.r-7])a.star(x,y+5,.62,'white')
+  }
+ }
  function run(k,result){
   const p=profile(),key=pathKey(k),battle=!!result,boss=k%5===4,z=zone(k)
   const owner=st,stored=p.paths[key],saved=battle?result.game.duel:stored
   const modeText=()=>p.auto?'Tự chạy':'Tự điều khiển'
   const stage=k%5
   const guide=battle?'Chặn đòn khi thấy dấu ! rồi đánh trả. Phép sao đánh trúng từ xa.':[
-   'Nhảy qua gai, nhặt vàng, đánh quái rồi đi vào cổng xanh.',
-   'Qua cầu gỗ, nhảy qua gai và mở đường tới cổng xanh.',
+   'Nhảy qua rào, leo bậc thang và tìm đường đến cổng xanh.',
+   'Theo cầu gỗ hoặc nhảy lên dãy bệ để băng qua hố.',
    'Đánh bại ba quái vật để giải cứu bạn nhỏ trong lồng.',
    'Nhảy qua bẫy pha lê trong hang để tới cổng kiến thức.',
    'Mở cổng kiến thức để đối đầu với '+zones[z][1]+'.'
@@ -391,28 +496,98 @@ const Adventure=(()=>{
    <small>← → Di chuyển · Space Nhảy · A Đánh · S Đỡ · D Phép · P Tạm dừng</small>
    </section>`)
   const canvas=$('avCanvas'),overlay=$('avOverlay'),g=canvas.getContext('2d'),a=artist(g,z,p)
-  const ground=316,end=battle?660:1470+120*(k%5)+35*(k%3)
+  const ground=316,track=battle?{end:660,blocks:[],bridges:[],coins:[]}:course(k,ground),end=track.end
   let width,cam=0,dead=false,finished=false,paused=false,frame,last=0,t=0,acc=0,notice='',until=0
   const taps=new Set()
-  const control=new AbortController(),keys=new Set(),particles=[],drops=[]
+  const control=new AbortController(),keys=new Set(),particles=[],drops=track.coins
   const listen=(el,name,fn)=>el.addEventListener(name,fn,{signal:control.signal})
-  const player={x:72,y:ground,vy:0,hp:battle?(result.game.hp??maxHp):maxHp,dir:1,shield:0,swing:0,cd:0,magic:battle?result.good:0,flash:0,walking:false}
-  const enemy=(x,hp)=>({x,hp,max:hp,delay:.75,wind:0,hit:0,charge:0,retreat:0})
+  const player={x:72,y:ground,vy:0,grounded:true,fallBack:null,hp:battle?(result.game.hp??maxHp):maxHp,dir:1,shield:0,swing:0,cd:0,magic:battle?result.good:0,flash:0,walking:false}
+  const enemy=(x,hp)=>({x,home:x,hp,max:hp,delay:.75,wind:0,hit:0,charge:0,retreat:0})
   const foes=battle?[enemy(486,(boss?13:5)+k%5+Math.floor(Games.week(k)/9))]:
-    Array.from({length:k%5>=2?3:2},(_,i)=>enemy(510+450*i+(k%3)*26,2+(k%5>=3?1:0)))
-  const spikes=battle?[]:[291,764+(k%3)*25,...(k%5>0?[1200]:[])]
-  if(!battle)for(let x=164;x<end-60;x+=86)drops.push({x,y:ground-(spikes.some(v=>Math.abs(v-x)<76)?116:48),taken:false})
+    track.foes.map(x=>enemy(x,stage>=3?3:2))
+  const {blocks,bridges}=track
+  const solidAt=x=>blocks.find(b=>(b.type==='wall'||b.type==='fence')&&x>b.l-12&&x<b.r+12)
+  const pitAt=x=>blocks.find(b=>b.type==='pit'&&x>b.l&&x<b.r)
+  function floorAt(x){
+   const stairs=blocks.find(b=>b.type==='stairs'&&x>=b.l&&x<=b.r)
+   return ground-(stairs?stairHeight(stairs,x):solidAt(x)?.h||0)
+  }
+  function platformAt(h){
+   return bridges.find(b=>h.x>=b.l-6&&h.x<=b.r+6&&h.y===ground-b.h)
+  }
+  function jumpHint(h){
+   if(!h.grounded)return null
+   const bridge=platformAt(h)
+   if(bridge)return !bridge.last&&bridge.r-h.x<34?'Nhảy sang bệ tiếp theo!':''
+   for(const b of blocks){
+    if(b.type==='stairs'||h.x>=b.x||h.y<ground)continue
+    if(b.x-h.x<82){
+     return {wall:'Nhảy lên tường đá!',fence:'Nhảy qua hàng rào!',pit:'Nhảy qua hố!',spikes:'Nhảy qua gai!'}[b.type]
+    }
+   }
+   return ''
+  }
+  function moveHero(h,move,dt){
+   const wasGrounded=h.grounded,oldX=h.x,oldY=h.y
+   let x=Math.max(33,Math.min(end,h.x+move*192*dt))
+   const solid=solidAt(x)
+   if(solid&&oldY>ground-solid.h+.01)x=oldX<solid.x?solid.l-12:solid.r+12
+   h.x=x
+   h.vy+=1350*dt;h.y+=h.vy*dt;h.grounded=false
+   const gap=pitAt(x)
+   if(gap&&h.y>ground){
+    // Commit to the fall once below the lip. Recover on the side of entry.
+    h.fallBack??=oldX<gap.x?gap.l-34:gap.r+34
+    h.x=Math.max(gap.l+1,Math.min(gap.r-1,x))
+    if(h.y>=ground+112){
+     h.x=h.fallBack;h.y=ground;h.vy=0;h.grounded=true;h.fallBack=null
+     release() // A held direction must not send the player straight back into the pit.
+     hurt(10,'Rơi xuống hố')
+    }
+    return
+   }
+   let floor=gap?Infinity:floorAt(x)
+   // A ledge catches the feet only on descent. Lower paths remain passable.
+   for(const b of bridges){
+    const top=ground-b.h
+    if(x>=b.l-6&&x<=b.r+6&&oldY<=top&&h.vy>=0)floor=Math.min(floor,top)
+   }
+   if(h.vy>=0&&(h.y>=floor||wasGrounded&&Math.abs(oldY-floor)<=22)){
+    h.y=floor;h.vy=0;h.grounded=true
+   }
+  }
   if(saved){
    Object.assign(player,saved.player)
-   // Older checkpoints stored hearts. Keep the same fraction of the health bar.
    if(!saved.hpScale)player.hp=Math.min(maxHp,Math.round(maxHp*player.hp/(p.items.includes(1)?7:5)))
-   saved.enemies.forEach((e,i)=>Object.assign(foes[i],e))
-   drops.forEach((d,i)=>d.taken=!!saved.coins[i])
+   if(!battle&&saved.course!==1){
+    // Keep the same encounter, collected gold and partial progress on older maps.
+    const oldEnd=1470+120*stage+35*(k%3)
+    const anchors=[0,...foes.map((_,i)=>510+450*i+(k%3)*26),oldEnd]
+    const dest=[0,...track.foes,end]
+    const i=anchors.findIndex((x,i)=>i>0&&player.x<=x)
+    const u=i>0?(player.x-anchors[i-1])/(anchors[i]-anchors[i-1]):1
+    player.x=player.x>=oldEnd-21||i<1?end:dest[i-1]+u*(dest[i]-dest[i-1])
+    saved.enemies.forEach((e,i)=>{if(foes[i])foes[i].hp=e.hp})
+    const next=foes.find(e=>e.hp>0)
+    if(next)player.x=Math.min(player.x,next.x-55)
+    const gap=pitAt(player.x)
+    if(gap)player.x=gap.l-34
+    const spikes=blocks.find(b=>b.type==='spikes'&&Math.abs(b.x-player.x)<30)
+    if(spikes)player.x=spikes.x-76
+    player.y=floorAt(player.x)
+    const taken=saved.coins.filter(Boolean).length
+    drops.slice().sort((a,b)=>a.x-b.x).slice(0,taken).forEach(c=>c.taken=true)
+   }else{
+    saved.enemies.forEach((e,i)=>Object.assign(foes[i],e))
+    drops.forEach((d,i)=>d.taken=!!saved.coins[i])
+   }
   }
   const total=()=>battle?result.game.coins:drops.filter(c=>c.taken).length
   function checkpoint(){
    if(st!==owner||finished)return
-   const state={hpScale:100,player:{x:player.x,hp:dead?maxHp:player.hp,magic:dead&&battle?result.good:player.magic},enemies:foes.map(e=>({x:e.x,hp:e.hp})),coins:drops.map(d=>d.taken)}
+   const x=player.fallBack??player.x
+   const pose=player.fallBack!=null||dead?{x,y:floorAt(x),vy:0,grounded:true}:{x,y:player.y,vy:player.vy,grounded:player.grounded}
+   const state={course:1,hpScale:100,player:{...pose,hp:dead?maxHp:player.hp,magic:dead&&battle?result.good:player.magic},enemies:foes.map(e=>({x:e.x,hp:e.hp})),coins:drops.map(d=>d.taken)}
    if(battle&&!result.game.cleared)result.game.duel=state
    else if(!pending(k))p.paths[key]=state
    save()
@@ -435,7 +610,7 @@ const Adventure=(()=>{
   function pause(){
    if(paused)return
    checkpoint()
-   modal('Dừng chân nghỉ ngơi',guide,'Chơi tiếp',()=>{paused=false;overlay.hidden=true;last=0})
+   modal('Dừng chân nghỉ ngơi',battle?guide:'Nhảy từ đỉnh thang lên các bệ để nhặt thêm vàng, hoặc đi lối dưới. Rơi xuống hố mất '+pct(damage(p,10))+' máu và quay về mép hố.','Chơi tiếp',()=>{paused=false;overlay.hidden=true;last=0})
   }
   function release(){keys.clear();taps.clear();document.querySelectorAll('.avKeys button').forEach(b=>b.classList.remove('press'))}
   function mode(){
@@ -449,7 +624,7 @@ const Adventure=(()=>{
    if(paused||finished)return
    keys.add(key)
    if(key==='attack'||key==='spell')taps.add(key)
-   if(key==='jump'&&player.y>=ground-1){player.vy=-550;player.y=ground-2}
+   if(key==='jump'&&player.grounded){player.vy=-550;player.y-=2;player.grounded=false}
    if(key==='spell'&&!player.magic)tell(battle?'Đã hết phép. Dùng kiếm để đánh tiếp!':'Nộp bài đạt yêu cầu để nhận phép sao.')
   }
   listen(window,'keydown',e=>{
@@ -471,19 +646,19 @@ const Adventure=(()=>{
   function sparks(x,y,c,n=10){
    for(let j=0;j<n;j++)particles.push({x,y,vx:Math.cos(6.28*j/n)*116,vy:Math.sin(6.28*j/n)*127-56,c,life:.52})
   }
-  function hurt(amount){
-   if(player.flash>0&&amount!==ramDamage)return
+  function hurt(amount,source){
+   if(player.flash>0&&amount===20)return
    const cost=damage(p,amount)
    player.hp=Math.max(0,player.hp-cost)
    $('avHp').style.setProperty('--hp',player.hp+'%')
    $('avHp').textContent='♥ '+pct(player.hp)
-   tell((amount===ramDamage?'Quái húc':'Chạm gai')+' · −'+pct(cost)+' máu')
+   tell((source||(amount===ramDamage?'Quái húc':'Chạm gai'))+' · −'+pct(cost)+' máu')
    player.flash=.45;sparks(player.x,player.y-42,'#ff8066')
    if(player.hp<=0){
     dead=true
     modal('Nghỉ một chút nhé!',battle?'Em đã mở cổng kiến thức. Thử đấu lại với đầy máu và phép.':'Em giữ được vàng đã nhặt. Hãy thử nhảy sớm hơn một chút.','Thử lại',()=>{
      if(battle){delete result.game.duel;result.game.hp=maxHp;save()}
-     else{player.x=Math.max(65,player.x-100);checkpoint()}
+     else{checkpoint()}
      finished=true;run(k,result)
     })
    }
@@ -510,19 +685,18 @@ const Adventure=(()=>{
    h.cd-=dt;h.flash-=dt;h.swing-=dt
    const near=foes.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x))[0]
    const dx=near?near.x-h.x:Infinity,dist=Math.abs(dx)
-   const hazard=spikes.find(x=>x>=h.x-22&&x-h.x<78)
+   const hazard=jumpHint(h)
    const guard=keys.has('guard')
    let move=+keys.has('right')-+keys.has('left')
-   if(!move&&p.auto)move=dist<77||hazard&&h.y===ground?0:dx<0?-1:1
-   if(guard)move=0
+   if(!move&&p.auto)move=dist<77||hazard?0:dx<0?-1:1
+   if(guard||h.fallBack!=null)move=0
    h.walking=!!move
    if(move)h.dir=move
    if(dist<102)h.dir=dx>=0?1:-1
-   h.x=Math.max(33,Math.min(end,h.x+move*192*dt))
-   h.vy+=1350*dt;h.y+=h.vy*dt
-   if(h.y>=ground){h.y=ground;h.vy=0}
-   if(h.y>ground-22)for(const x of spikes)if(Math.abs(x-h.x)<24){
-    h.x=x-65;hurt(20);if(dead)return
+   moveHero(h,move,dt)
+   if(dead)return
+   if(h.y>ground-22)for(const b of blocks)if(b.type==='spikes'&&Math.abs(b.x-h.x)<24){
+    h.x=b.x+(move<0?76:-76);release();hurt(20);if(dead)return
    }
    for(const c of drops)if(!c.taken&&Math.hypot(h.x-c.x,h.y-46-c.y)<42){c.taken=true;sparks(c.x,c.y,'#ffea67',6)}
    if(h.cd<=0&&!guard){
@@ -543,10 +717,10 @@ const Adventure=(()=>{
     e.delay-=dt;e.hit-=dt
     const diff=h.x-e.x,d=Math.abs(diff)
     if(e.charge>0){
-     const step=Math.min(e.charge,dt*410,Math.max(0,d-42))
+     const step=Math.min(e.charge,dt*410,Math.max(0,d-42),battle?Infinity:Math.max(0,e.x-e.home+63))
      e.x-=step;e.charge-=step
      const contact=e.x-h.x<=42.01
-     if(contact||e.charge<=0){
+     if(contact||e.charge<=0||step===0){
       // Resolve the impact once, then recoil before starting the next wind-up.
       e.charge=0;e.retreat=36;e.delay=1.35
       if(contact&&h.y>ground-65){
@@ -563,6 +737,8 @@ const Adventure=(()=>{
      if(e.wind<=0)e.charge=104
     }else if(d<130&&e.delay<=0)e.wind=battle ? .8 : 1
     else if(d>65&&(battle||d<188))e.x+=Math.sign(diff)*dt*(boss?85:62)
+    // Patrol within the clear strip, away from pits and the take-off side of walls.
+    if(!battle)e.x=Math.max(e.home-63,Math.min(e.home+62,e.x))
     if(h.x>e.x-42)h.x=e.x-42
    }
    for(let i=particles.length-1;i>=0;i--){
@@ -570,7 +746,9 @@ const Adventure=(()=>{
     if(r.life<=0)particles.splice(i,1)
    }
    if(h.x>=end-21&&h.y===ground&&!foes.some(e=>e.hp))return battle?reward():openGate()
-   const msg=t<until?notice:hazard&&h.y===ground?'Nhảy qua gai! Bấm ↑ hoặc phím cách.':near?.wind>0?'Quái sắp húc! Giữ Đỡ hoặc nhảy.':dist<110?'Giữ Đánh để vung kiếm.':!near&&battle?'Đi đến rương vàng!':guide
+   const stairs=blocks.find(b=>b.type==='stairs'&&Math.abs(b.x-h.x)<138)
+   const hint=stairs&&h.grounded&&!platformAt(h)?'Nhảy từ đỉnh thang để lên đường trên.':platformAt(h)?'Theo hàng vàng trên cao!':guide
+   const msg=t<until?notice:hazard?hazard+' Bấm ↑ hoặc phím cách.':near?.wind>0?'Quái sắp húc! Giữ Đỡ hoặc nhảy.':dist<110?'Giữ Đánh để vung kiếm.':!near&&battle?'Đi đến rương vàng!':hint
    const txt=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v}
    txt('avGoal',msg);txt('avHp','♥ '+pct(h.hp));txt('avGold',battle?'✦ '+h.magic:'🪙 '+total())
    $('avHp').style.setProperty('--hp',h.hp+'%')
@@ -579,8 +757,9 @@ const Adventure=(()=>{
   function render(){
    const h=player
    cam=Math.max(0,Math.min(end+75-width,h.x-width*.31))
-   a.land(width,cam,t,ground)
-   g.save();g.translate(-cam,0)
+   const lift=Math.max(0,ground-h.y-149)
+   a.land(width,cam,t,ground+lift)
+   g.save();g.translate(-cam,lift)
    if(!battle&&stage===1){
     a.box(0,ground+13,end+80,90,'#52c4ec')
     for(let j=0;j<end+100;j+=35){
@@ -611,8 +790,8 @@ const Adventure=(()=>{
    }
    if(battle)a.chest(end,ground,!foes[0].hp)
    else a.portal(end,ground,t)
-   for(const x of spikes)a.at(x,ground,()=>a.path('M-26 0L-17 -22L-9 -8L0 -29L10 -8L18 -21L26 0Z','#fe7962','#823954'))
-   for(const c of drops)if(!c.taken)a.coin(c.x,c.y+4*Math.sin(c.x+t*4),t)
+   if(!battle)terrainArt(a,g,track,ground,cam,width,t,z,stage===1)
+   for(const c of drops)if(!c.taken&&c.x>=cam-15&&c.x<=cam+width+15)a.coin(c.x,c.y+4*Math.sin(c.x+t*4),t)
    for(const e of foes)if(e.hp){
     a.disk(e.x,ground,32,6,'#253d4944')
     if(e.charge>0)for(let j=0;j<3;j++)a.box(e.x+22,ground-14-j*11,29+j*8,3,'#fff8ce',2)
@@ -620,10 +799,11 @@ const Adventure=(()=>{
     const y=ground-(battle&&boss?156:98)
     a.box(e.x-32,y,64,10,'#402642',4);a.box(e.x-30,y+2,60*e.hp/e.max,6,'#ff7c72',3)
    }
-   a.disk(h.x,ground,27,6,'#253d4944')
+   const under=bridges.find(b=>h.x>=b.l&&h.x<=b.r&&h.y<=ground-b.h)
+   if(!pitAt(h.x))a.disk(h.x,under?ground-under.h:floorAt(h.x),27,6,'#253d4944')
    a.pet(h.x-39,h.y-61+Math.sin(t*4)*5,.85+Math.min(.27,p.xp/950),t)
    if(h.flash>0)g.globalAlpha=.76+.23*Math.sin(t*25)
-   a.hero(h.x,h.y,1,h.dir,t,h.walking&&h.y===ground,h.swing>0,keys.has('guard'))
+   a.hero(h.x,h.y,1,h.dir,t,h.walking&&h.grounded,h.swing>0,keys.has('guard'))
    g.globalAlpha=1
    if(h.swing>0)a.at(h.x,h.y,()=>a.path('M44 -87 Q122 -28 53 -6 Q94 -38 44 -87','#fff8c9'),h.dir,1)
    for(const r of particles)a.star(r.x,r.y,r.life*1.4,r.c)
