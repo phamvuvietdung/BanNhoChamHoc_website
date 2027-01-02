@@ -520,7 +520,7 @@ function open(ai=false){
  if(!hasBook()&&!ai)return home()
  const toc=hasBook()?contents():[],scores=new Map()
  for(const x of mine()){
-  if(x.retry)continue
+  if(x.retry||x.mode===4)continue
   const d=get(x.id),ids=d?.generated?.ids
   if(ids?.length===1&&grade(d.i)===st.grade&&!scores.has(ids[0]))scores.set(ids[0],Grade.mark(x))
  }
@@ -554,7 +554,7 @@ function open(ai=false){
   ${!ai&&next?btn('Học bài '+next.id+' →',action(toc.findIndex(t=>t.lessons.includes(next)),next.id),'primary'):''}</div>
   <input id="bookSearch" type="search" placeholder="Tìm theo số bài hoặc tên bài…" aria-label="Tìm bài học" oninput="School.filter()">
   <div class="btns wrap">${btn('Tất cả bài','School.clearSearch()')}${books.map(([v])=>btn('Tập '+v,'School.jumpBook('+v+')')).join('')}
-  ${btn('Ôn nhiều chủ đề',action(-1),'bookMix')}${ai?btn('Tài liệu riêng hoặc môn khác',action(-2)):''}</div>
+  ${btn('Ôn nhiều chủ đề',action(-1),'bookMix')+(!ai?btn('🏝️ Truy tìm kho báu','quest()'):'')}${ai?btn('Tài liệu riêng hoặc môn khác',action(-2)):''}</div>
   <div id="noBook" role="status" hidden>Chưa tìm thấy bài. Em thử nhập số bài hoặc từ khác nhé.</div></div>`
  page(0,back()+(toc.length?tools+cards:'')+'<dialog id="bookDialog" aria-labelledby="bookTitle"></dialog>')
  if(!toc.length)choose(-2,0,true)
@@ -591,6 +591,7 @@ function choose(c,lesson,ai){
  (c===-1?'<div class="bookChecklist">'+toc.map((t,i)=>'<label class="practice"><input type="checkbox" name="sMix" value="'+i+'"> '+esc(t.title)+'</label>').join('')+'</div>':'')+
  '<div class="line wrap"><label>Mức độ<select id="level"><option>Cơ bản</option><option>Nâng cao</option></select></label><label>Số câu<select id="size"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label></div>'+
  (ai?'<label>Môn học<input id="sSubject" maxlength="65" value="'+(math?'Toán':'')+'"></label><label>Tên bài hoặc yêu cầu<textarea id="topic" maxlength="500" rows="2" placeholder="Ví dụ, tạo bài tương tự, thay số liệu"></textarea></label><label>Trích đoạn SGK · PDF hoặc TXT tối đa 5 MB<input id="sFile" type="file" accept=".txt,.pdf"></label><label>Nội dung tham khảo<textarea id="sText" rows="4" maxlength="6000" placeholder="Có thể dán nội dung thay cho tệp"></textarea></label><small>Chỉ gửi tài liệu được phép sử dụng, đã bỏ thông tin cá nhân. Khi tạo, Cloudflare xử lý tệp và dùng tối đa 6.000 ký tự đầu cùng yêu cầu. Có thể phát sinh chi phí Workers AI.</small>'+btn('Cài đặt Workers AI','Grade.workerOpen()'):'<small>Tạo trực tiếp trên thiết bị, không cần API. Sau khi nộp bài, em có thể xem gợi ý từng câu.</small>')+
+ (!ai?Games.duelButtons(i=>'School.run(this,false,'+c+','+lesson+','+i+')'):'')+
  btn(ai?'Tạo bản nháp bằng Workers AI':'Tạo đề mới','School.run(this,'+ai+','+c+','+lesson+')','primary')+'<div role="status" id="sMsg"></div><div id="sPreview"></div></div>'
  dialog.oncancel=()=>{if(!math)home()}
  dialog.showModal()
@@ -612,8 +613,8 @@ function local(ids,size,hard){
  }
  return out
 }
-async function storeSet(rows,name,label,generated,owner){
- const id=String(Date.now()),i=subjects().find(x=>norm(subject(x))===norm(name))??st.grade*100+1+st.custom.filter(d=>grade(d.i)==st.grade).length
+async function storeSet(rows,name,label,generated,owner,game){
+ const id=String(Date.now()),i=[...subjects(),...st.custom.filter(d=>grade(d.i)===st.grade).map(d=>d.i)].find(x=>norm(subject(x))===norm(name))??st.grade*100+1+st.custom.filter(d=>grade(d.i)==st.grade).length
  const changes={},qs=await Promise.all(rows.map(async(q,j)=>{
   let v=q.options[q.correctIndex];changes[id+'_'+j]=v
   return [String(j+1),await Access.digest(id,j,v),q.options,'',q.question]
@@ -623,10 +624,13 @@ async function storeSet(rows,name,label,generated,owner){
  st.custom.push(d)
  try{if(Access.adult())await Access.commit(changes);else await Accounts.write(st)}
  catch(e){owner.custom=owner.custom.filter(x=>x!==d);throw e}
- if(get(id))setup(id)
+ if(get(id)&&st===owner&&grade(d.i)===st.grade){
+  if(game)start(id,generated.quest?4:3,null,false,game)
+  else setup(id)
+ }
 }
-async function run(button,ai,c,lesson){
- const toc=contents(),owner=st,msg=$('sMsg'),preview=$('sPreview'),size=+$('size').value,level=$('level').value
+async function run(button,ai,c,lesson,opponent){
+ const toc=contents(),owner=st,msg=$('sMsg'),preview=$('sPreview'),size=+$('size').value,level=opponent==null?$('level').value:opponent?'Nâng cao':'Cơ bản'
  const chapters=c===-1?[...document.querySelectorAll('[name=sMix]:checked')].map(x=>+x.value):c>=0?[c]:[]
  if(c===-1&&!chapters.length)return msg.textContent='Hãy chọn ít nhất một chủ đề.'
  const ids=lesson?[lesson]:chapters.flatMap(i=>toc[i].lessons.map(l=>l.id))
@@ -636,7 +640,7 @@ async function run(button,ai,c,lesson){
  if(!name||ai&&ids.length&&norm(name)!=='toán')return msg.textContent='Nhập môn học. Với môn khác ở lớp này, chọn “Tài liệu riêng hoặc môn khác”.'
  button.disabled=true;preview.innerHTML='';msg.textContent='Đang tạo đề…'
  try{
-  if(!ai)return await storeSet(local(ids,size,level==='Nâng cao'),name,label,{ai,ids,size,level},owner)
+  if(!ai)return await storeSet(local(ids,size,level==='Nâng cao'),name,label,{ai,ids,size,level},owner,opponent==null?null:Games.rival(opponent))
   if(!Access.adult()||!Grade.workerOn())return msg.textContent='Hãy cài đặt Workers AI bằng mã chấm bài trước khi tạo.'
   const file=$('sFile').files[0],rows=[]
   let source=$('sText').value.trim()
@@ -683,5 +687,5 @@ function figure(d,j){
  const [p,r]=f
  return '<div class="row wrap"><div aria-hidden="true" style="width:136px;height:136px;border-radius:50%;background:conic-gradient(#3165bd '+p+'%,#188768 0 '+(p+r)+'%,#fbac39 0)"></div><div>🔵 Đọc sách '+p+'%<br>🟢 Bơi '+r+'%<br>🟠 Vẽ</div></div>'
 }
-return {open,choose,run,banner,hint,again,figure,returnTo,filter,clearSearch,jumpBook}
+return {open,choose,run,banner,hint,again,figure,contents,local,storeSet,returnTo,filter,clearSearch,jumpBook}
 })()
