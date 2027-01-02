@@ -10,10 +10,15 @@ const Adventure=(()=>{
   ['Thành Ánh Sao','Phù Thủy Bóng Đêm','#332073','#e484be','#8741ac','#532770','#c37ffc','#322456','#694aaa']
  ]
  const colors=['#13799a','#9055cd','#d34e62','#119461'],pets=['Chim nắng','Mèo mây','Thỏ ngọc']
- const gear=[['Kiếm sao','Tăng 1 sát thương mỗi nhát kiếm',65],['Áo giáp','Thêm 2 tim khi vào ải',85],['Nhà gỗ','Dựng nhà cạnh rừng',100],['Vườn hoa','Trồng hoa và dựng hàng rào',60],['Tháp sao','Thêm tháp và cờ trên mái nhà',150]]
+ const gear=[['Kiếm sao','Tăng 1 sát thương mỗi nhát kiếm',65],['Áo giáp','Giảm một nửa mọi sát thương',85],['Nhà gỗ','Dựng nhà cạnh rừng',100],['Vườn hoa','Trồng hoa và dựng hàng rào',60],['Tháp sao','Thêm tháp và cờ trên mái nhà',150]]
  const zone=k=>Math.floor((Games.week(k)-1)/5)
- let stop=null
- function dispose(){stop?.();stop=null}
+ const maxHp=100
+ const ramDamage=2
+ const damage=(p,n)=>p.items.includes(1)?n/2:n
+ const pct=n=>String(n).replace('.',',')+'%'
+ let stop=null,checkClock=null
+ function canAct(){return !checkClock||checkClock()}
+ function dispose(){stop?.();stop=null;checkClock=null}
  function profile(){
   const book=st.adventurers??={}
   const key=Accounts.active()?'member':JSON.stringify([st.name,st.cls,st.team])
@@ -224,6 +229,143 @@ const Adventure=(()=>{
   }
   return {land,house,hero,pet,monster,coin,chest,portal,disk,box,at,star,path}
  }
+ // Keep active time per question so navigation and resume cannot reset the clock.
+ function challenge(c,{group,idx,count,nav,navs}){
+  const {game,order}=c,k=game.k,j=group[0],p=profile(),owner=st
+  const hit=damage(p,ramDamage),loss=damage(p,5)
+  const clocks=game.clocks??={}
+  const q=clocks[j]??={ms:0,blocked:false}
+  game.hp??=maxHp
+  const next=idx+1<order.length?btn('Câu tiếp →',nav(idx+1),'primary'):btn('Nộp bài','finish()','primary')
+  page(1,`<section class="avQuiz">
+   <div class="avTop">
+    <div class="avQuizBar"><button onclick="Games.map(${Math.floor(k/5)})">‹ Lưu và thoát</button><b>Tuần ${Games.week(k)} · Ải ${k%5+1}</b><b>Đúng ≥ ${Games.need(k)}/5</b></div>
+    <div class="avScene">
+     <canvas id="qScene" aria-label="Nhà thám hiểm và quái vật ở cổng kiến thức"></canvas>
+     <div class="avMeters"><div class="avLife"><b id="avHp"></b><progress id="avLifeBar" max="100"></progress></div>
+      <b id="qClock" role="timer"></b></div>
+    </div>
+    <div class="avWarning"><span id="qMessage" role="status"></span><button id="qGuard" disabled>◈ Đỡ</button></div>
+   </div>
+   <div class="avBelow">
+    <article class="sheet stack">
+     <div class="line"><b>Câu ${idx+1}/${order.length}</b><small>Đã trả lời <b id="countDone">${count}</b>/${order.length}</small></div>
+     <progress id="progressDone" value="${count}" max="${order.length}"></progress>
+     ${questionBody(group)}
+     <div class="line">${idx?btn('← Câu trước',nav(idx-1)):'<span></span>'}${next}</div>
+    </article>
+    <div class="btns questionNav">${navs}${idx+1<order.length?'<span id="earlySubmit" '+(count===order.length?'':'hidden')+'>'+btn('Nộp bài','finish()')+'</span>':''}</div>
+   </div>
+   <div id="qRetry" hidden><div><h3>Hết máu rồi!</h3><p>Em vẫn giữ các câu đã trả lời.</p><button class="primary">Hồi đầy máu và thử lại câu này</button></div></div>
+  </section>`)
+  const canvas=$('qScene'),g=canvas.getContext('2d'),a=artist(g,zone(k),p)
+  const guard=$('qGuard'),clock=$('qClock'),msg=$('qMessage'),retry=$('qRetry')
+  const answered=()=>!!norm(c.ans[j])
+  const control=new AbortController(),opt={signal:control.signal}
+  const setText=(el,v)=>{if(el.textContent!==v)el.textContent=v}
+  const firstRam=25000,period=30000,warning=3500,grace=60000,step=10000
+  const penalties=ms=>Math.max(0,Math.floor((ms-grace)/step))
+  const rams=ms=>Math.floor((ms+period-firstRam)/period)
+  const untilRam=()=>firstRam+rams(q.ms)*period-q.ms
+  let last=performance.now(),hidden=document.hidden,frame,painted=-Infinity,savedAt=q.ms
+  let notice='',until=0,impact=-Infinity,blocked=false
+  function update(now){
+   const dt=Math.max(0,now-last)
+   last=now
+   if(hidden||answered()||c.sending||c.submitted||!game.hp||st!==owner)return
+   const old=q.ms
+   q.ms+=dt
+   const late=penalties(q.ms)-penalties(old),charges=rams(q.ms)-rams(old)
+   if(charges||late){
+    blocked=charges>0&&q.blocked
+    if(charges){impact=now;q.blocked=false}
+    const cost=(charges-Number(blocked))*hit+late*loss
+    game.hp=Math.max(0,game.hp-cost)
+    notice=cost?(late?'Quá giờ':'Quái húc')+' · −'+pct(cost)+' máu':'Đỡ thành công!'
+    until=now+1700
+   }
+   if(charges||late||q.ms-savedAt>=5000){savedAt=q.ms;save()}
+  }
+  function hud(now){
+   const done=answered(),left=untilRam(),warn=!done&&left<=warning
+   const late=q.ms>=grace,s=Math.ceil((late?step-(q.ms-grace)%step:grace-q.ms)/1000)
+   setText($('avHp'),'♥ '+pct(game.hp)+(p.items.includes(1)?' 🛡':''))
+   if($('avLifeBar').value!==game.hp)$('avLifeBar').value=game.hp
+   clock.classList.toggle('late',!done&&late)
+   setText(clock,done?'✓ Đã trả lời':late?'−'+pct(loss)+' sau '+s+'s':Math.floor(s/60)+':'+String(s%60).padStart(2,'0'))
+   guard.disabled=!warn||q.blocked||!game.hp
+   setText(guard,warn&&q.blocked?'✓ Đã đỡ':'◈ Đỡ')
+   setText(msg,done?'Em có thể đổi đáp án trước khi nộp.':
+    warn?(q.blocked?'Khiên đã bật!':'Quái sắp húc! Bấm Đỡ ngay!'):
+    now<until?notice:late?'Quá giờ · Mỗi 10 giây mất '+pct(loss)+' máu':
+    'Quá 60 giây, mỗi 10 giây mất '+pct(loss)+' máu')
+   msg.classList.toggle('urgent',warn&&!q.blocked)
+   if(!game.hp&&retry.hidden){
+    retry.hidden=false
+    document.querySelector('.avBelow').inert=true
+    document.querySelector('.avTop').inert=true
+    retry.querySelector('button').focus()
+   }
+  }
+  function paint(now){
+   const w=canvas.clientWidth,height=canvas.clientHeight
+   if(!w||!height)return
+   const ratio=Math.min(devicePixelRatio||1,2)
+   if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(height*ratio)){
+    canvas.width=Math.round(w*ratio);canvas.height=Math.round(height*ratio)
+   }
+   const scale=Math.min(height/223,w/392),width=w/scale
+   const ground=height/scale-Math.min(110,height/scale*.19)
+   g.setTransform(scale*ratio,0,0,scale*ratio,0,0)
+   const t=now/1000,x=width*.32,y=width*.72,age=now-impact
+   const left=untilRam(),warn=!answered()&&left<=warning
+   const rush=age<550?1-age/550:warn?Math.max(0,1-left/440):0
+   const foe=y-(y-x-47)*rush
+   a.land(width,k*144,t,ground)
+   a.disk(x,ground,34,7,'#253d4944')
+   a.pet(x-55,ground-58+Math.sin(t*4)*5,.95,t)
+   a.hero(x-(age<250&&!blocked?10:0),ground,1.05,1,t,false,false,warn&&q.blocked||age<400&&blocked)
+   a.disk(foe,ground,32,6,'#253d4944')
+   a.monster(foe,ground,t,false,false,warn)
+   if(age<450)for(let i=0;i<7;i++)a.star(x+40+age*.09*Math.cos(i*3),ground-40+age*.08*Math.sin(i*3),1-age/450,blocked?'#deffff':'#ff675c')
+  }
+  function sync(){
+   const now=performance.now()
+   update(now);hud(now)
+   return game.hp>0&&!c.sending&&!c.submitted
+  }
+  checkClock=sync
+  function loop(){
+   if(!canvas.isConnected||control.signal.aborted)return
+   const now=performance.now()
+   if(!hidden&&now-painted>=32){
+    update(now);hud(now);paint(now);painted=now
+   }
+   if(game.hp)frame=requestAnimationFrame(loop)
+  }
+  guard.onclick=()=>{
+   if(!sync()||guard.disabled)return
+   q.blocked=true;save();hud(last)
+  }
+  window.addEventListener('keydown',e=>{
+   if(e.code==='KeyS'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)guard.click()
+  },opt)
+  retry.querySelector('button').onclick=()=>{
+   game.hp=maxHp;delete clocks[j];persist();draw()
+  }
+  function suspend(value){
+   update(performance.now());hidden=value
+   if(st===owner)save()
+  }
+  document.addEventListener('visibilitychange',()=>suspend(document.hidden),opt)
+  window.addEventListener('pagehide',()=>suspend(true),opt)
+  window.addEventListener('pageshow',()=>suspend(document.hidden),opt)
+  stop=()=>{
+   control.abort();cancelAnimationFrame(frame)
+   if(st===owner&&!c.submitted&&clocks[j]===q){update(performance.now());save()}
+  }
+  loop()
+ }
  function run(k,result){
   const p=profile(),key=pathKey(k),battle=!!result,boss=k%5===4,z=zone(k)
   const owner=st,stored=p.paths[key],saved=battle?result.game.duel:stored
@@ -249,26 +391,28 @@ const Adventure=(()=>{
    <small>← → Di chuyển · Space Nhảy · A Đánh · S Đỡ · D Phép · P Tạm dừng</small>
    </section>`)
   const canvas=$('avCanvas'),overlay=$('avOverlay'),g=canvas.getContext('2d'),a=artist(g,z,p)
-  const ground=316,maxHp=5+(p.items.includes(1)?2:0),end=battle?660:1470+120*(k%5)+35*(k%3)
+  const ground=316,end=battle?660:1470+120*(k%5)+35*(k%3)
   let width,cam=0,dead=false,finished=false,paused=false,frame,last=0,t=0,acc=0,notice='',until=0
   const taps=new Set()
   const control=new AbortController(),keys=new Set(),particles=[],drops=[]
   const listen=(el,name,fn)=>el.addEventListener(name,fn,{signal:control.signal})
-  const player={x:72,y:ground,vy:0,hp:maxHp,dir:1,shield:0,swing:0,cd:0,magic:battle?result.good:0,flash:0,walking:false}
-  const enemy=(x,hp)=>({x,hp,max:hp,delay:.75,wind:0,hit:0})
+  const player={x:72,y:ground,vy:0,hp:battle?(result.game.hp??maxHp):maxHp,dir:1,shield:0,swing:0,cd:0,magic:battle?result.good:0,flash:0,walking:false}
+  const enemy=(x,hp)=>({x,hp,max:hp,delay:.75,wind:0,hit:0,charge:0,retreat:0})
   const foes=battle?[enemy(486,(boss?13:5)+k%5+Math.floor(Games.week(k)/9))]:
     Array.from({length:k%5>=2?3:2},(_,i)=>enemy(510+450*i+(k%3)*26,2+(k%5>=3?1:0)))
   const spikes=battle?[]:[291,764+(k%3)*25,...(k%5>0?[1200]:[])]
   if(!battle)for(let x=164;x<end-60;x+=86)drops.push({x,y:ground-(spikes.some(v=>Math.abs(v-x)<76)?116:48),taken:false})
   if(saved){
    Object.assign(player,saved.player)
+   // Older checkpoints stored hearts. Keep the same fraction of the health bar.
+   if(!saved.hpScale)player.hp=Math.min(maxHp,Math.round(maxHp*player.hp/(p.items.includes(1)?7:5)))
    saved.enemies.forEach((e,i)=>Object.assign(foes[i],e))
    drops.forEach((d,i)=>d.taken=!!saved.coins[i])
   }
   const total=()=>battle?result.game.coins:drops.filter(c=>c.taken).length
   function checkpoint(){
    if(st!==owner||finished)return
-   const state={player:{x:player.x,hp:dead?maxHp:player.hp,magic:dead&&battle?result.good:player.magic},enemies:foes.map(e=>({x:e.x,hp:e.hp})),coins:drops.map(d=>d.taken)}
+   const state={hpScale:100,player:{x:player.x,hp:dead?maxHp:player.hp,magic:dead&&battle?result.good:player.magic},enemies:foes.map(e=>({x:e.x,hp:e.hp})),coins:drops.map(d=>d.taken)}
    if(battle&&!result.game.cleared)result.game.duel=state
    else if(!pending(k))p.paths[key]=state
    save()
@@ -327,13 +471,18 @@ const Adventure=(()=>{
   function sparks(x,y,c,n=10){
    for(let j=0;j<n;j++)particles.push({x,y,vx:Math.cos(6.28*j/n)*116,vy:Math.sin(6.28*j/n)*127-56,c,life:.52})
   }
-  function hurt(){
-   if(player.flash>0)return
-   player.hp--;player.flash=1.25;sparks(player.x,player.y-42,'#ff8066')
+  function hurt(amount){
+   if(player.flash>0&&amount!==ramDamage)return
+   const cost=damage(p,amount)
+   player.hp=Math.max(0,player.hp-cost)
+   $('avHp').style.setProperty('--hp',player.hp+'%')
+   $('avHp').textContent='♥ '+pct(player.hp)
+   tell((amount===ramDamage?'Quái húc':'Chạm gai')+' · −'+pct(cost)+' máu')
+   player.flash=.45;sparks(player.x,player.y-42,'#ff8066')
    if(player.hp<=0){
     dead=true
-    modal('Nghỉ một chút nhé!',battle?'Em đã mở cổng kiến thức. Thử đấu lại với đầy tim và phép.':'Em giữ được vàng đã nhặt. Hãy thử nhảy sớm hơn một chút.','Thử lại',()=>{
-     if(battle)delete result.game.duel
+    modal('Nghỉ một chút nhé!',battle?'Em đã mở cổng kiến thức. Thử đấu lại với đầy máu và phép.':'Em giữ được vàng đã nhặt. Hãy thử nhảy sớm hơn một chút.','Thử lại',()=>{
+     if(battle){delete result.game.duel;result.game.hp=maxHp;save()}
      else{player.x=Math.max(65,player.x-100);checkpoint()}
      finished=true;run(k,result)
     })
@@ -353,7 +502,7 @@ const Adventure=(()=>{
   }
   function openGate(){
    checkpoint()
-   modal('Cổng kiến thức','Nhặt được '+total()+' vàng. Đúng ít nhất '+Games.need(k)+'/5 câu để nhận phép và đấu giữ rương.','Làm thử thách',()=>Games.quiz(k,$('avGo'),total()))
+   modal('Cổng kiến thức','Nhặt được '+total()+' vàng. Đúng ít nhất '+Games.need(k)+'/5 câu để mở cổng. Mỗi câu có 60 giây, sau đó cứ 10 giây mất '+pct(damage(p,5))+' máu. Bấm Đỡ khi quái sắp húc!','Làm thử thách',()=>Games.quiz(k,$('avGo'),total(),player.hp))
   }
   function tick(dt){
    t+=dt
@@ -373,7 +522,7 @@ const Adventure=(()=>{
    h.vy+=1350*dt;h.y+=h.vy*dt
    if(h.y>=ground){h.y=ground;h.vy=0}
    if(h.y>ground-22)for(const x of spikes)if(Math.abs(x-h.x)<24){
-    h.x=x-65;hurt();if(dead)return
+    h.x=x-65;hurt(20);if(dead)return
    }
    for(const c of drops)if(!c.taken&&Math.hypot(h.x-c.x,h.y-46-c.y)<42){c.taken=true;sparks(c.x,c.y,'#ffea67',6)}
    if(h.cd<=0&&!guard){
@@ -393,17 +542,26 @@ const Adventure=(()=>{
     if(!e.hp)continue
     e.delay-=dt;e.hit-=dt
     const diff=h.x-e.x,d=Math.abs(diff)
-    if(e.wind>0){
-     e.wind-=dt
-     if(e.wind<=0){
-      e.delay=1.15
-      if(d<100&&h.y>ground-65){
+    if(e.charge>0){
+     const step=Math.min(e.charge,dt*410,Math.max(0,d-42))
+     e.x-=step;e.charge-=step
+     const contact=e.x-h.x<=42.01
+     if(contact||e.charge<=0){
+      // Resolve the impact once, then recoil before starting the next wind-up.
+      e.charge=0;e.retreat=36;e.delay=1.35
+      if(contact&&h.y>ground-65){
        if(guard){tell('Đỡ đòn thành công!',.7);sparks(h.x,h.y-30,'#cbffff')}
-       else hurt()
+       else hurt(ramDamage)
       }
       if(dead)return
      }
-    }else if(d<84&&e.delay<=0)e.wind=battle ? .67 : .9
+    }else if(e.retreat>0){
+     const step=Math.min(e.retreat,dt*132)
+     e.x=Math.min(end-50,e.x+step);e.retreat-=step
+    }else if(e.wind>0){
+     e.wind-=dt
+     if(e.wind<=0)e.charge=104
+    }else if(d<130&&e.delay<=0)e.wind=battle ? .8 : 1
     else if(d>65&&(battle||d<188))e.x+=Math.sign(diff)*dt*(boss?85:62)
     if(h.x>e.x-42)h.x=e.x-42
    }
@@ -412,9 +570,10 @@ const Adventure=(()=>{
     if(r.life<=0)particles.splice(i,1)
    }
    if(h.x>=end-21&&h.y===ground&&!foes.some(e=>e.hp))return battle?reward():openGate()
-   const msg=t<until?notice:hazard&&h.y===ground?'Nhảy qua gai! Bấm ↑ hoặc phím cách.':dist<110?near.wind>0?'Giữ Đỡ ngay!':'Giữ Đánh để vung kiếm.':!near&&battle?'Đi đến rương vàng!':guide
+   const msg=t<until?notice:hazard&&h.y===ground?'Nhảy qua gai! Bấm ↑ hoặc phím cách.':near?.wind>0?'Quái sắp húc! Giữ Đỡ hoặc nhảy.':dist<110?'Giữ Đánh để vung kiếm.':!near&&battle?'Đi đến rương vàng!':guide
    const txt=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v}
-   txt('avGoal',msg);txt('avHp','♥ '+h.hp+'/'+maxHp);txt('avGold',battle?'✦ '+h.magic:'🪙 '+total())
+   txt('avGoal',msg);txt('avHp','♥ '+pct(h.hp));txt('avGold',battle?'✦ '+h.magic:'🪙 '+total())
+   $('avHp').style.setProperty('--hp',h.hp+'%')
    txt('avEnemy',battle?(boss?zones[z][1]:'Quái giữ rương'):'Cổng · '+Math.round(h.x/end*100)+'%')
   }
   function render(){
@@ -456,7 +615,8 @@ const Adventure=(()=>{
    for(const c of drops)if(!c.taken)a.coin(c.x,c.y+4*Math.sin(c.x+t*4),t)
    for(const e of foes)if(e.hp){
     a.disk(e.x,ground,32,6,'#253d4944')
-    a.monster(e.x,ground,t,boss&&battle,e.hit>0,e.wind>0)
+    if(e.charge>0)for(let j=0;j<3;j++)a.box(e.x+22,ground-14-j*11,29+j*8,3,'#fff8ce',2)
+    a.monster(e.x+(e.wind>0?12*Math.sin(e.wind*3):0),ground,t,boss&&battle,e.hit>0,e.wind>0)
     const y=ground-(battle&&boss?156:98)
     a.box(e.x-32,y,64,10,'#402642',4);a.box(e.x-30,y+2,60*e.hp/e.max,6,'#ff7c72',3)
    }
@@ -482,5 +642,5 @@ const Adventure=(()=>{
   }
   resize();mode();tick(0);render();frame=requestAnimationFrame(loop)
  }
- return {enter,mode,label,hub,fight,camp,change,dispose}
+ return {enter,mode,label,hub,fight,camp,change,dispose,challenge,canAct}
 })()

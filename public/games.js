@@ -15,7 +15,8 @@ const Games=(()=>{
  const titleOf=k=>'Tuần '+week(k)+' · Ải '+(k%5+1)+' · '+gates[k%5]
  const passed=x=>x.mode===4&&!x.retry&&!Grade.pending(x)&&x.total===5&&x.good>=need(x.game.k)
  function progress(){
-  const wins=new Set(mine().filter(x=>x.game?.grade===st.grade&&passed(x)&&(!x.game.adventure||x.game.cleared)).map(x=>x.game.k))
+  // Completion belongs to the saved run, including runs from before combat was added.
+  const wins=new Set(mine().filter(x=>x.mode===4&&x.game?.grade===st.grade&&(x.game.adventure?x.game.cleared:passed(x))).map(x=>x.game.k))
   let k=0
   while(k<limit()&&wins.has(k))k++
   return k
@@ -59,7 +60,7 @@ const Games=(()=>{
   }
   if(x.mode!==4)return ''
   const k=x.game.k,won=passed(x)
-  if(x.game.adventure&&x.game.grade===st.grade&&won&&!x.game.cleared)return '<div class="arena"><b>✨ Đã mở cổng kiến thức!</b><span>Em có '+x.good+' lượt dùng phép. Hãy đánh bại quái vật để nhận thưởng.</span>'+btn('Vào trận','Adventure.fight('+st.log.indexOf(x)+')','primary')+btn('Xem bản đồ','quest()')+'</div>'
+  if(x.game.adventure&&x.game.grade===st.grade&&won&&!x.game.cleared)return '<div class="arena"><b>✨ Đã mở cổng kiến thức!</b><span>Em có '+x.good+' lượt Phép sao. Bấm Phép hoặc phím D để đánh từ xa, mỗi lượt gây 3 sát thương.</span>'+btn('Vào trận','Adventure.fight('+st.log.indexOf(x)+')','primary')+btn('Xem bản đồ','quest()')+'</div>'
   return '<div class="arena"><b>'+(won?(k%5===4?'🎁 Mở được rương tuần '+week(k)+'!':'⭐ Vượt ải thành công!'):'Cần đúng '+need(k)+'/5 câu để qua ải.')+'</b>'+
    (st.grade===x.game.grade?(won&&k+1===limit()?'<b>🏆 Hoàn thành toàn bộ bản đồ!</b>':btn(won?'Đến ải tiếp theo':'Thử lại với đề mới','Games.play('+(won?k+1:k)+',this)','primary'))+btn('Xem bản đồ','quest()'):'')+'</div>'
  }
@@ -77,6 +78,19 @@ const Games=(()=>{
   <path d="M60 199C143 194 100 81 182 98S214 217 302 198S326 99 420 134S480 76 537 87" fill="none" stroke="#bc803a" stroke-width="4" stroke-dasharray="4 9"/>
   <use href="#pine" x="350" y="104"/><use href="#pine" x="385" y="92"/><use href="#pine" x="165" y="218"/><use href="#pine" x="197" y="234"/><use href="#pine" x="485" y="214"/>
   </svg>`
+ }
+ function records(base){
+  const best=new Map()
+  for(const x of mine()){
+   if(x.mode!==4||x.retry||x.game?.grade!==st.grade||Grade.pending(x)||x.total!==5)continue
+   const k=x.game.k
+   if(k<base||k>=base+5)continue
+   if(!best.has(k)||x.good>best.get(k).good)best.set(k,x)
+  }
+  if(!best.size)return ''
+  const rows=[...best].sort(([a],[b])=>a-b).map(([k,x])=>
+   btn('Ải '+(k%5+1)+' · '+x.good+'/5','review('+st.log.indexOf(x)+')')).join('')
+  return '<section class="avRecords"><b>Kết quả tốt nhất tuần '+week(base)+'</b><div>'+rows+'</div><small>Chọn một ải để xem bài. Mọi lượt đã nộp đều có trong mục Kết quả.</small></section>'
  }
  function map(index){
   if(!starts[st.grade])return quickQuest()
@@ -97,7 +111,8 @@ const Games=(()=>{
    <div class="trail">${landscape(floor)}${nodes}</div>
    ${draft?.mode===4?btn('Tiếp tục · '+badge(draft),'resume()','primary'):''}
    ${base>done?btn('🔒 Quay về ải đang chơi','quest()'):done>base+4?'<b>🏆 Đã mở rương! Em có thể chọn lại từng ải.</b>':btn(Adventure.label(k)+' · '+gates[k%5]+' · Cần đúng '+need(k)+'/5','Games.play('+k+',this)','primary')}
-   <small>Vượt chướng ngại vật → làm 5 câu Toán → đấu quái giữ rương. Thắng Boss ở ải 5 để mở tầng tiếp theo.</small>
+   <small>Vượt chướng ngại vật → làm 5 câu Toán → đấu quái giữ rương. Mỗi câu có 60 giây. Quá giờ, cứ 10 giây mất 5% máu. Bấm Đỡ khi quái sắp húc để tránh mất 2% máu. Áo giáp giảm một nửa mọi sát thương. Thắng Boss ở ải 5 để mở tầng tiếp theo.</small>
+   ${records(base)}
    <details open><summary><b>Bài học tuần này</b></summary>${items.map(l=>'<p>'+esc(l.title)+'</p>').join('')}</details>
    <details><summary>Toàn bộ bản đồ theo tuần</summary><div class="allFloors">${tiles}</div></details>
    <div role="status" id="questMsg"></div></section></div>`)
@@ -108,7 +123,7 @@ const Games=(()=>{
   if(!starts[st.grade]||!Number.isInteger(k)||k<0||k>=limit()||k>progress())return map()
   Adventure.enter(k)
  }
- async function quiz(k,button,coins){
+ async function quiz(k,button,coins,hp){
   if(!starts[st.grade]||!Number.isInteger(k)||k<0||k>=limit()||k>progress())return map()
   if(st.draft[person()]&&!confirm('Thay bài đang làm dở bằng lượt mới?'))return
   const owner=st,grade=st.grade
@@ -119,7 +134,7 @@ const Games=(()=>{
     if(!rows.some(r=>q.question===r.question))rows.push(q)
    }
    if(rows.length!==5)throw Error()
-   if(owner===st&&grade===st.grade&&button.isConnected)await School.storeSet(shuffle(rows),'Toán',titleOf(k),{quest:true},owner,{k,grade,adventure:true,coins})
+   if(owner===st&&grade===st.grade&&button.isConnected)await School.storeSet(shuffle(rows),'Toán',titleOf(k),{quest:true},owner,{k,grade,adventure:true,coins,hp})
   }catch{alert('Chưa tạo được ải. Em thử lại nhé.')}
   finally{button.disabled=false}
  }

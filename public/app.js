@@ -67,9 +67,10 @@ function start(id,mode,retry,mix=mode===1,game){
 function resume(){cur=st.draft[person()];cur.checked={};delete cur.verdict;delete cur.sending;cur.mix??=cur.mode===1;draw()}
 function persist(){st.draft[person()]=cur;save()}
 const norm=x=>String(x??'').normalize('NFC').trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/[.!?]+$/,'').trim()
-function jump(n){cur.pos=n;persist();draw()}
+function jump(n){if(!Adventure.canAct())return;cur.pos=n;persist();draw()}
 function writeAnswer(j,value){
  if(cur.sending||cur.submitted)return
+ if(!Adventure.canAct())return
  cur.ans[j]=value;persist()
  let done=cur.order.filter(k=>norm(cur.ans[k])).length
  if($('earlySubmit'))$('earlySubmit').hidden=done!==cur.order.length
@@ -115,6 +116,9 @@ function draw(scroll=true){
  let label=g=>{let v=qs[g[0]][0].split(' · ')[0];return v.includes('Câu')?v:'Câu '+v}
  let nav=k=>'jump('+order.indexOf(groups[k][0])+')'
  let navs=groups.map((g,k)=>'<button id="nav'+g[0]+'" class="'+(k===idx?'sel ':'')+(g.every(j=>norm(ans[j]))?'filled':'')+'" onclick="'+nav(k)+'">'+esc(label(g))+'</button>').join('')
+ if(mode===4&&cur.game?.adventure){
+  return Adventure.challenge(cur,{group,idx,count,nav,navs})
+ }
  let next=idx+1<groups.length?btn('Câu tiếp',nav(idx+1),'primary'):btn('Nộp bài','finish()','primary')
  page(mode===2?1:0,'<div class="narrow work"><div class="line wrap">'+btn('Lưu và thoát','home()','plain')+'<b>'+esc(subject(d.i)+' · '+title(d))+'</b><small>'+(Games.badge(cur)||(mode===2?'Săn kho báu':cur.mix?'Đề đảo câu hỏi':'Đề gốc'))+'</small>'+(mode===1?'<b id="clock"></b>':'')+'</div>'+Games.board(cur)+'<article class="panel stack sheet"><div class="line"><h2>'+esc(label(group))+'</h2><small>Đã trả lời <b id="countDone">'+count+'</b>/'+order.length+' ý</small></div><progress id="progressDone" value="'+count+'" max="'+order.length+'"></progress>'+questionBody(group)+'<div role="status" id="sheetNotice"></div><div class="line">'+(idx?btn('Câu trước',nav(idx-1)):'<span></span>')+next+'</div></article><div class="btns questionNav">'+navs+(idx+1<groups.length?'<span id="earlySubmit" '+(count===order.length?'':'hidden')+'>'+btn('Nộp bài','finish()')+'</span>':'')+'</div></div>',scroll)
  Wires.mount()
@@ -125,6 +129,7 @@ async function finish(force=false){
  if(cur.sending||cur.submitted)return
  let {id,mode,order,ans,retry}=cur,bad=[],total=order.length,good=0
  if(!force&&order.some(j=>!norm(ans[j]))&&!confirm('Vẫn còn câu trống. Nộp bài ngay?'))return
+ if(!Adventure.canAct())return
  for(let [j,pieces] of Object.entries(cur.pieces||{}))if(!ans[j]&&pieces.some(norm))ans[j]=pieces.map(x=>x.trim()||'…').join(' | ')
  clearInterval(timer);let c=cur;c.sending=true;ans={...ans}
  let verdict={}
@@ -162,10 +167,16 @@ function manage(){if(!Access.adult())return Access.login();
  page(3,'<div class="narrow"><div class="line wrap"><h2>Lớp học · Khối '+st.grade+'</h2>'+btn('Đổi hồ sơ','profile()')+'</div><p class="panel">Kết quả và bài được giao thuộc hồ sơ đang mở trên trình duyệt này. Đăng nhập tài khoản của từng bé để xem kết quả hoặc giao bài. Tài khoản mới nhận bản sao đề và bài giao từ hồ sơ khách khi đăng ký.</p><div class="btns">'+btn('Thêm đề','create()','primary')+btn('Bảng kết quả','results(true)')+'</div><form class="panel stack" onsubmit="event.preventDefault();assign()"><h3>Giao bài trên máy này</h3><select id="paper" required>'+subjects().flatMap(list).map(d=>'<option value="'+d.id+'">'+esc(subject(d.i)+' · '+title(d))+'</option>').join('')+'</select><input id="cl" placeholder="Tên lớp, bỏ trống để giao cả khối" value="'+esc(st.cls)+'"><input id="tm" placeholder="Nhóm, bỏ trống để giao cả lớp" value="'+esc(st.team)+'"><label>Hạn hoàn thành (tùy chọn)<input type="date" id="due"></label><button>Giao bài</button></form>'+st.assign.map((x,i)=>'<div class="line panel"><div>'+esc([x.g,x.c,x.t,subject(get(x.id).i),title(get(x.id)),x.date].filter(Boolean).join(' · '))+'</div>'+btn('Gỡ','st.assign.splice('+i+',1);save();manage()')+'</div>').join('')+'<div class="panel stack"><h3>Dữ liệu và ngoại tuyến</h3>'+btn('Tải bản sao lưu','download(\'Ban-nho-cham-hoc.json\',JSON.stringify(st))')+'<label>Khôi phục từ bản sao lưu<input type="file" accept=".json" onchange="restore(this.files[0])"></label>'+btn('Lưu kho đề để học offline','offline(this)')+'<small>Trên iPhone hoặc iPad, mở bằng Safari và chọn Chia sẻ › Thêm vào màn hình chính. Trên Android, dùng menu Chrome › Thêm vào màn hình chính. Mở ứng dụng đã cài rồi lưu kho đề. Khi trình duyệt xóa dữ liệu, hãy khôi phục từ bản sao lưu.</small></div></div>')
 }
 function assign(){if(!Access.adult())return Access.login();st.assign.push({id:$('paper').value,g:st.grade,c:$('cl').value.trim(),t:$('tm').value.trim(),date:$('due').value});save();manage()}
+function validDraft(y){
+ if(!Array.isArray(y.order)||!y.order.every(Number.isInteger)||!Number.isInteger(y.pos))return false
+ if(y.mode===4)return Number.isInteger(y.game?.k)&&y.game.k>=0&&[3,5].includes(y.game.grade)&&y.order.length===5
+ if(y.mode===3)return [0,1].includes(y.game?.rival)&&Array.isArray(y.game.rounds)
+ return [0,1,2].includes(y.mode)
+}
 async function restore(file){if(!Access.adult())return Access.login();
  if(!file)return
  try{let x=JSON.parse(await file.text()),ids=[...db,...x.custom].map(d=>d.id)
- if(!Number.isInteger(x.grade)||x.grade<1||x.grade>12||!Array.isArray(x.log)||!Array.isArray(x.assign)||!Array.isArray(x.custom)||!Object.values(x.draft).every(y=>Array.isArray(y.order)&&y.order.every(Number.isInteger)&&Number.isInteger(y.pos)&&[0,1,2].includes(y.mode))||!x.name||!x.draft||!x.keys||!x.grade||!ids.every(i=>/^[0-9-]+$/.test(i))||![...x.log,...x.assign,...Object.values(x.draft)].every(r=>typeof r.id==='string'&&ids.includes(r.id))||!x.custom.every(d=>typeof d.id==='string'&&Number.isInteger(d.i)&&d.qs.every(q=>!q[3]&&Array.isArray(q[2])))||!x.log.every(r=>r.bad.every(Number.isInteger)&&Array.isArray(JSON.parse(r.p))))throw Error()
+ if(!Number.isInteger(x.grade)||x.grade<1||x.grade>12||!Array.isArray(x.log)||!Array.isArray(x.assign)||!Array.isArray(x.custom)||!Object.values(x.draft).every(validDraft)||!x.name||!x.draft||!x.keys||!x.grade||!ids.every(i=>/^[0-9-]+$/.test(i))||![...x.log,...x.assign,...Object.values(x.draft)].every(r=>typeof r.id==='string'&&ids.includes(r.id))||!x.custom.every(d=>typeof d.id==='string'&&Number.isInteger(d.i)&&d.qs.every(q=>!q[3]&&Array.isArray(q[2])))||!x.log.every(r=>r.bad.every(Number.isInteger)&&Array.isArray(JSON.parse(r.p))))throw Error()
  if(confirm('Thay dữ liệu trên máy bằng bản sao lưu đã chọn?')){await Accounts.write(x);st=x;cur=null;Access.lock()}}catch{alert('Không thể đọc bản sao lưu.')}}
 function edit(id){if(!Access.adult())return Access.login();let d=get(id);page(3,'<div class="narrow">'+back()+'<form class="panel stack" onsubmit="event.preventDefault();updateKey(\''+id+'\')"><small>Với câu nhiều ô trong cùng một ý, ngăn cách các đáp án bằng dấu | theo thứ tự.</small><h2>Kiểm tra đáp án · '+esc(title(d))+'</h2>'+byId(id).map(([n,a,o,img,t],j)=>'<label>'+esc(n+' · '+t)+([6,7].includes(d.i)&&d.page&&d.qs[j]?'<small>Gợi ý cũ chưa xác nhận · '+esc(Access.suggest(id,j))+'</small>':'')+(img?'<img class="optimg" src="'+img+'">':'')+optionFigures(byId(id)[j])+(o.length?'<select id="k'+j+'"><option value="">Chưa có · dùng AI</option>'+o.map(x=>'<option '+(x===a?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>':'<input placeholder="Trống để dùng AI" id="k'+j+'" value="'+esc(a)+'">')+'</label>').join('')+'<button class="primary">Lưu đáp án trên máy</button></form></div>')}
 async function updateKey(id){if(!Access.adult())return Access.login();let changes={};byId(id).forEach((q,j)=>changes[id+'_'+j]=$('k'+j).value.trim());try{await Access.commit(changes)}catch{return alert('Chưa lưu được đáp án. Kiểm tra quyền và dung lượng trình duyệt.')}st.log.filter(x=>x.id===id&&x.order).forEach(Grade.score);save();setup(id)}

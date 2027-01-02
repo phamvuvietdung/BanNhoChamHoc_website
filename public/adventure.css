@@ -54,3 +54,86 @@ body:has(.avGame) main{padding:12px 0;width:min(100%,990px)}
  #avOverlay:not([hidden]){z-index:2}
  .avGame:has(#avOverlay:not([hidden])) .avKeys,.avGame:has(#avOverlay:not([hidden])) .avGoal{visibility:hidden}
 }
+
+/* Keep the expedition visible while long questions scroll independently. */
+body:has(.avQuiz) header{display:none}
+body:has(.avQuiz) main{padding:0;width:min(100%,940px)}
+body:has(.avQuiz) .guardbar{margin:0}
+.avQuiz{--scene-height:clamp(120px,29dvh,270px);position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden;background:#fff}
+.avQuiz *{min-width:0}
+.avTop{background:#153450;color:white;padding:0 12px;border-radius:0 0 20px 20px}
+.avQuizBar,.avWarning,.avMeters,.avLife{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.avQuizBar,.avWarning{min-height:52px;padding:6px 0;font-size:15px}
+.avQuizBar button,.avWarning button{padding:7px 14px;font-size:14px;border-radius:12px}
+.avQuizBar button{background:#234965;border-color:#567187;color:white}
+.avQuizBar b:last-child{color:#ffe1a0}
+#qScene{display:block;width:100%;height:var(--scene-height)}
+.avMeters{position:absolute;inset:8px 8px auto;pointer-events:none;font-variant-numeric:tabular-nums}
+.avLife,#qClock{background:#102f4eee;color:white;border-radius:15px;font-weight:800;padding:5px 12px}
+.avLife b{color:#ffe3e3}
+#qClock.late{background:#ad2846}
+.avLife progress{appearance:none;width:clamp(52px,12vw,120px);height:10px;border:none;background:#536884;border-radius:10px;overflow:hidden}
+.avLife progress::-webkit-progress-bar{background:#536884}
+.avLife progress::-webkit-progress-value{background:#ff7580}
+.avLife progress::-moz-progress-bar{background:#ff7580}
+.avWarning{color:#e0f4ff;font-weight:600}
+.avWarning .urgent{color:#ffdd81}
+#qGuard{background:#ffcf6d;border:0;color:#412806;min-width:86px;min-height:40px}
+#qGuard:disabled{opacity:1;background:#345673;color:#dbefff}
+.avBelow{overflow:auto;overscroll-behavior:contain;padding:16px clamp(14px,4vw,36px) max(22px,env(safe-area-inset-bottom));overflow-wrap:anywhere}
+.avBelow .sheet{gap:10px}
+.avBelow .sheet>.line:first-child{color:#116855}
+.avBelow .sheet progress{width:100%;height:7px;accent-color:#0a906e}
+.avBelow .mc{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 6px;gap:10px}
+.avBelow .mc label{min-height:52px;background:#f7fbff;border:2px solid #dceaf4;gap:9px}
+.avBelow .mc label:has(:checked){background:#dcf8ec;border-color:#18916e}
+.avBelow .questionNav{margin-top:16px}
+.avBelow .questionNav button{min-width:44px}
+#qRetry:not([hidden]){position:absolute;inset:0;background:#0a284ca6;display:grid;place-items:center;padding:16px;z-index:3}
+#qRetry>div{background:white;padding:22px;border-radius:20px;text-align:center}
+@media(max-width:600px),(max-height:550px){
+ .avTop{padding:0 7px}
+ .avQuizBar,.avWarning{font-size:13px;gap:5px;padding:4px 0;min-height:41px;line-height:1.25}
+ .avQuizBar button,.avWarning button{padding:8px;font-size:13px}
+ .avMeters{font-size:13px;inset:5px 5px auto}
+ .avLife,#qClock{padding:4px 8px;gap:5px}
+ .avBelow{padding-top:10px}
+ .avBelow .sheet{gap:7px}
+ .avBelow .mc{gap:6px}
+ .avBelow .mc label{padding:8px;gap:6px}
+ .avBelow .questionNav{gap:5px}
+ .avBelow .questionNav button{font-size:13px;padding:6px 8px}
+ #qGuard{min-width:72px;flex-shrink:0}
+}
+@media(orientation:landscape){
+ body:has(.avQuiz) main{width:100%}
+ .avQuiz{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+ .avTop{display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-radius:0;padding:0 clamp(6px,1vw,16px)}
+ #qScene{position:absolute;inset:0;height:100%}
+ .avQuizBar,.avWarning{min-height:64px}
+ .avBelow{padding:clamp(14px,2.5vw,40px);align-content:safe center}
+ .avBelow .mc{grid-template-columns:1fr}
+ .avBelow .sheet{gap:14px}
+ .avLife progress{width:clamp(42px,7vw,96px)}
+}
+@media(orientation:landscape) and (max-height:560px){
+ .avQuizBar,.avWarning{min-height:44px;font-size:12px}
+ .avQuizBar button,.avWarning button{padding:7px;font-size:12px}
+ .avBelow{padding:10px 12px}
+ .avBelow .sheet{gap:6px}
+ .avBelow .sheet h3{font-size:16px;line-height:1.36}
+ .avBelow .mc{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .avBelow .mc label{min-height:44px;font-size:15px;padding:6px;gap:5px}
+ .avBelow .sheet .line button{padding:8px 12px;font-size:14px}
+ .avBelow .questionNav{margin-top:10px;gap:5px}
+ .avBelow .questionNav button{min-width:40px;padding:5px;font-size:13px}
+}
+@media(orientation:landscape) and (max-width:720px){
+ .avQuizBar b:last-child{display:none}
+ .avBelow .mc{grid-template-columns:1fr}
+ .avLife progress{display:none}
+}
+.avStats #avHp{background:linear-gradient(to right,#ad2548 var(--hp),#532239 var(--hp));border:1px solid #ffe8f1}
+.avRecords{background:#eef8f5;padding:14px;border-radius:16px}
+.avRecords>div{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.avRecords button{font-size:14px;padding:8px 12px;color:#075846;border-color:#90c8b8}

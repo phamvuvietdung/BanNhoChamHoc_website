@@ -43,6 +43,14 @@ Vì sao có mưa? | ?
 
 Đề thêm trong ứng dụng được lưu trong hồ sơ hiện tại. Đề này không tự xuất hiện trong kho GitHub hoặc trên thiết bị khác.
 
+## Săn kho báu theo tuần
+
+Mỗi ải bắt đầu với 100% máu. Khi đến cổng, em có 60 giây cho từng câu. Nếu chưa chọn đáp án, em mất 5% máu ở giây 70, 80, 90 và cứ thế sau mỗi 10 giây. Chuyển câu rồi quay lại sẽ tiếp tục tính thời gian đã dùng. Màn hình dọc đặt nhân vật phía trên câu hỏi. Màn hình ngang đặt nhân vật bên trái và câu hỏi bên phải.
+
+- Bấm **Đỡ** khi thấy cảnh báo để tránh cú húc gây mất 2% máu. Chạm gai mất 20%. Áo giáp giảm một nửa cả ba loại sát thương.
+- Khi đạt số câu đúng cần thiết, em nhận một lượt **Phép sao** cho mỗi câu đúng. Trong trận giữ rương, bấm **Phép** hoặc **D** để đánh từ xa, gây 3 sát thương mỗi lượt.
+- Bản đồ hiển thị bài có điểm cao nhất của từng ải trong tuần. Mục **Kết quả** giữ từng lượt đã nộp, kể cả lượt chơi lại.
+
 ## Hồ sơ và sao lưu
 
 Tài khoản, điểm và bài đang làm được lưu trên trình duyệt của thiết bị. Chỉ bật **Duy trì đăng nhập** trên máy riêng. Khi chuyển thiết bị, đổi địa chỉ website hoặc trước khi xóa dữ liệu trình duyệt, hãy mở đúng hồ sơ, nhập mã chung của người lớn và chọn **Lớp học → Tải bản sao lưu**. Khôi phục vào đúng hồ sơ trên thiết bị mới vì thao tác này thay thế dữ liệu hiện có.
