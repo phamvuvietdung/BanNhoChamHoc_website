@@ -345,17 +345,6 @@ const toc32=[
  const first=[45,50,54,59,63,66,70,73,76][i]
  return {title:'Chủ đề '+(8+i)+' · '+name,lessons:rows.map(([page,title='Luyện tập chung'],j)=>({id:first+j,title:'Bài '+(first+j)+'. '+title+' · tr. '+page}))}
 })
-let volumeNo=1
-function volume(v){
- volumeNo=Number(v)===2?2:1
- const chapter=$('chapter')
- chapter.innerHTML=chapterOptions(contents(),!!$('sSubject'))
- chapter.value='0'
- choose()
-}
-function chapterOptions(toc,ai){
- return toc.map((c,i)=>'<option value="'+i+'">'+esc(c.title)+'</option>').join('')+'<option value="-1">Ôn tổng hợp nhiều chủ đề</option>'+(ai?'<option value="-2">Tài liệu riêng hoặc môn khác</option>':'')
-}
 function second(n,hard){
  const review={49:[45,46,47,48],53:[50,51,52],58:[54,55,56,57],62:[59,60,61],65:[63,64],69:[66,67,68],72:[70,71],76:[45,46,48,59,60,61],77:[63,64],78:[70,71],79:[50,51,52,66,67,68],80:[73,74,75],81:[76,77,78,79,80]}
  if(review[n])return second(pick(review[n]),hard)
@@ -468,7 +457,7 @@ function drawSecond([kind,a,b,c]){
  return '<svg role="img" aria-label="Mặt đồng hồ" style="display:block;margin:auto;width:190px" viewBox="-102 -102 204 204"><circle r="99" fill="white" stroke="#17635c" stroke-width="3"/>'+Array.from({length:60},(_,i)=>'<path d="M0 -98 V-'+(i%5?94:90)+'" stroke="#17354a" transform="rotate('+i*6+')"/>'+(i%5?'':'<text text-anchor="middle" x="'+77*Math.sin(i*Math.PI/30)+'" y="'+(6-77*Math.cos(i*Math.PI/30))+'" font-size="16">'+(i/5||12)+'</text>')).join('')+hand(a/2,49,7,'#17354a')+hand(a*6,88,3,'#bc4620')+'<circle r="5" fill="#17354a"/></svg>'
 }
 const hasBook=()=>[3,5].includes(st.grade)
-const contents=()=>st.grade===5?GradeFive.toc:volumeNo===2?toc32:toc3
+const contents=()=>st.grade===5?GradeFive.toc:[...toc3,...toc32]
 const bookTitle=()=>'Toán '+st.grade+' · Kết nối tri thức'
 
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[rand(0,a.length-1)]
@@ -522,26 +511,94 @@ function banner(){
  if(!hasBook()&&!Access.adult())return ''
  return '<section class="panel line wrap" style="margin-top:18px;background:#e7f7f3"><div><h3>'+(hasBook()?bookTitle():'Soạn đề lớp '+st.grade)+'</h3><small>'+(hasBook()?(st.grade===5?'Tập 2 · 6 chủ đề · 40 bài':'Tập 1 và 2 · 16 chủ đề · 81 bài'):'Tạo bài tập từ tài liệu của bạn')+'</small></div><div class="btns">'+(hasBook()?btn('Luyện theo SGK','School.open()','primary'):'')+(Access.adult()?btn('Tạo đề bằng AI','School.open(true)'):'')+'</div></section>'
 }
+const palettes=[
+ ['#0879bf','#2458c7','🧮'],['#07806e','#087654','✖️'],['#864ace','#6235bb','📐'],
+ ['#ce6410','#b44219','💡'],['#cb4777','#ac2754','📏'],['#097c9c','#145797','🔢'],['#7153d9','#4938b7','🏆']
+]
 function open(ai=false){
  if(ai&&!Access.adult())return Access.login()
- if(!ai&&!hasBook())return home()
- const math=hasBook(),toc=contents()
- page(0,'<div class="narrow">'+back()+'<section class="panel stack"><h2>'+(ai?'Soạn đề với AI · Lớp '+st.grade:bookTitle())+'</h2>'+
- (math?(st.grade===3?'<label>Tập sách<select id="volume" onchange="School.volume(this.value)"><option value="1">Tập 1 · Bài 1–44</option><option value="2" '+(volumeNo===2?'selected':'')+'>Tập 2 · Bài 45–81</option></select></label>':'<small>Tập 2</small>')+'<small>Câu hỏi mới theo chủ điểm của sách</small><label>Chủ đề<select id="chapter" style="max-width:100%" onchange="School.choose()">'+chapterOptions(toc,ai)+'</select></label><div id="lessons"></div>':'')+
+ if(!hasBook()&&!ai)return home()
+ const toc=hasBook()?contents():[],scores=new Map()
+ for(const x of mine()){
+  if(x.retry)continue
+  const d=get(x.id),ids=d?.generated?.ids
+  if(ids?.length===1&&grade(d.i)===st.grade&&!scores.has(ids[0]))scores.set(ids[0],Grade.mark(x))
+ }
+ const allLessons=toc.flatMap(t=>t.lessons)
+ const next=allLessons.find(l=>!scores.has(l.id))
+ const action=(i,id=0)=>'School.choose('+i+','+id+','+ai+')'
+ const books=st.grade===3?[[1,0,7],[2,7,16]]:[[2,0,toc.length]]
+ const cards=books.map(([vol,start,end])=>{
+  const chapters=toc.slice(start,end),lessons=chapters.flatMap(t=>t.lessons)
+  const done=lessons.filter(l=>scores.has(l.id)).length
+  return `<section class="bookPart" id="book${vol}">
+   <div class="line wrap bookHeading"><h2>Tập ${vol} <small>· Bài ${lessons[0].id}–${lessons.at(-1).id}</small></h2>
+   <span>${done}/${lessons.length} bài đã nộp <progress value="${done}" max="${lessons.length}"></progress></span></div>
+   <div class="bookGrid">${chapters.map((t,j)=>{
+    const i=start+j,[a,b,emoji]=palettes[i%palettes.length]
+    const tag=t.title.match(/^Chủ đề \d+/)[0],name=t.title.slice(tag.length).replace(/^[ :·]+/,'')
+    return `<article style="--a:${a};--b:${b}">
+     <div class="bookTop"><span aria-hidden="true">${emoji}</span><div><small>${esc(tag)} · ${t.lessons.length} bài</small><h3>${esc(name)}</h3></div></div>
+     ${t.lessons.map(l=>{
+      const [title,pg]=l.title.replace(/^Bài \d+\.\s*/,'').split(' · tr. ')
+      const score=scores.get(l.id)
+      return `<button class="bookLesson" data-id="${l.id}" data-name="${esc(title)}" onclick="${action(i,l.id)}"><b><span class="bookSR">Bài </span>${l.id}</b><span>${esc(title)}${pg?'<small>tr. '+esc(pg)+'</small>':''}</span>${score?'<strong title="Lần nộp gần nhất">'+esc(score)+'</strong>':'<i aria-hidden="true">›</i>'}</button>`
+     }).join('')}
+     ${btn('Ôn cả chủ đề',action(i),'bookAll')}
+    </article>`
+   }).join('')}</div></section>`
+ }).join('')
+ const tools=`<div class="panel stack bookTools">
+  <div class="line wrap"><div><h2>${ai?'Soạn đề với AI · Lớp '+st.grade:bookTitle()}</h2>
+  <small>Chọn bài theo thứ tự trong sách hoặc mở bất kỳ bài nào em muốn ôn.</small></div>
+  ${!ai&&next?btn('Học bài '+next.id+' →',action(toc.findIndex(t=>t.lessons.includes(next)),next.id),'primary'):''}</div>
+  <input id="bookSearch" type="search" placeholder="Tìm theo số bài hoặc tên bài…" aria-label="Tìm bài học" oninput="School.filter()">
+  <div class="btns wrap">${btn('Tất cả bài','School.clearSearch()')}${books.map(([v])=>btn('Tập '+v,'School.jumpBook('+v+')')).join('')}
+  ${btn('Ôn nhiều chủ đề',action(-1),'bookMix')}${ai?btn('Tài liệu riêng hoặc môn khác',action(-2)):''}</div>
+  <div id="noBook" role="status" hidden>Chưa tìm thấy bài. Em thử nhập số bài hoặc từ khác nhé.</div></div>`
+ page(0,back()+(toc.length?tools+cards:'')+'<dialog id="bookDialog" aria-labelledby="bookTitle"></dialog>')
+ if(!toc.length)choose(-2,0,true)
+}
+function returnTo(id){
+ open()
+ const row=document.querySelector('.bookLesson[data-id="'+Number(id)+'"]')
+ if(row){row.scrollIntoView({block:'center'});row.focus({preventScroll:true})}
+}
+function filter(){
+ const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/(\d)\s+(?=\d)/g,'$1').trim()
+ const q=clean($('bookSearch').value),num=q.match(/^(?:bai\s*)?(\d+)$/)
+ let hits=0
+ for(const part of document.querySelectorAll('.bookPart')){
+  for(const card of part.querySelectorAll('article')){
+   const match=clean(card.querySelector('h3').textContent).includes(q)
+   for(const row of card.querySelectorAll('.bookLesson')){
+    row.hidden=num?+row.dataset.id!==+num[1]:!match&&!clean(row.dataset.name).includes(q)
+    if(!row.hidden)hits++
+   }
+   card.hidden=!card.querySelector('.bookLesson:not([hidden])')
+  }
+  part.hidden=!part.querySelector('article:not([hidden])')
+ }
+ $('noBook').hidden=hits>0
+}
+function clearSearch(){$('bookSearch').value='';filter()}
+function jumpBook(v){clearSearch();$('book'+v).scrollIntoView({block:'start'})}
+function choose(c,lesson,ai){
+ if(ai&&!Access.adult())return Access.login()
+ const math=hasBook(),toc=math?contents():[],dialog=$('bookDialog')
+ const heading=c===-2?'Tài liệu riêng hoặc môn khác':c===-1?'Ôn nhiều chủ đề':lesson?toc[c].lessons.find(l=>l.id===lesson).title:toc[c].title
+ dialog.innerHTML='<div class="stack"><div class="line"><h2 id="bookTitle">'+esc(heading)+'</h2>'+btn('Đóng',math?"document.getElementById('bookDialog').close()":"home()")+'</div>'+
+ (c===-1?'<div class="bookChecklist">'+toc.map((t,i)=>'<label class="practice"><input type="checkbox" name="sMix" value="'+i+'"> '+esc(t.title)+'</label>').join('')+'</div>':'')+
  '<div class="line wrap"><label>Mức độ<select id="level"><option>Cơ bản</option><option>Nâng cao</option></select></label><label>Số câu<select id="size"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label></div>'+
  (ai?'<label>Môn học<input id="sSubject" maxlength="65" value="'+(math?'Toán':'')+'"></label><label>Tên bài hoặc yêu cầu<textarea id="topic" maxlength="500" rows="2" placeholder="Ví dụ, tạo bài tương tự, thay số liệu"></textarea></label><label>Trích đoạn SGK · PDF hoặc TXT tối đa 5 MB<input id="sFile" type="file" accept=".txt,.pdf"></label><label>Nội dung tham khảo<textarea id="sText" rows="4" maxlength="6000" placeholder="Có thể dán nội dung thay cho tệp"></textarea></label><small>Chỉ gửi tài liệu được phép sử dụng, đã bỏ thông tin cá nhân. Khi tạo, Cloudflare xử lý tệp và dùng tối đa 6.000 ký tự đầu cùng yêu cầu. Có thể phát sinh chi phí Workers AI.</small>'+btn('Cài đặt Workers AI','Grade.workerOpen()'):'<small>Tạo trực tiếp trên thiết bị, không cần API. Sau khi nộp bài, em có thể xem gợi ý từng câu.</small>')+
- btn(ai?'Tạo bản nháp bằng Workers AI':'Tạo đề mới','School.run(this,'+ai+')','primary')+'<div role="status" id="sMsg"></div></section><div id="sPreview"></div></div>')
- if(math)choose()
-}
-function choose(){
- const toc=contents()
- const c=toc[+$('chapter').value]
- $('lessons').innerHTML=c?'<label>Bài học<select style="max-width:100%" id="lesson"><option value="0">Cả chủ đề</option>'+c.lessons.map(l=>'<option value="'+l.id+'">'+esc(l.title)+'</option>').join('')+'</select></label>':$('chapter').value==='-1'?toc.map((t,i)=>'<label class="practice"><input type="checkbox" name="sMix" value="'+i+'"> '+esc(t.title)+'</label>').join(''):''
+ btn(ai?'Tạo bản nháp bằng Workers AI':'Tạo đề mới','School.run(this,'+ai+','+c+','+lesson+')','primary')+'<div role="status" id="sMsg"></div><div id="sPreview"></div></div>'
+ dialog.oncancel=()=>{if(!math)home()}
+ dialog.showModal()
 }
 function local(ids,size,hard){
  let recent=new Set(st.custom.filter(d=>d.generated).slice(-2).flatMap(d=>d.qs.map((q,i)=>q[4]+(typeof d.figures?.[i]?.[0]==='string'?JSON.stringify(d.figures[i]):''))))
  const used=new Set(),out=[],cycle=[]
- const pools=shuffle((st.grade===3?[...toc3,...toc32]:contents()).map(c=>shuffle(c.lessons.map(l=>l.id).filter(id=>ids.includes(id)))).filter(a=>a.length))
+ const pools=shuffle(contents().map(c=>shuffle(c.lessons.map(l=>l.id).filter(id=>ids.includes(id)))).filter(a=>a.length))
  if(!pools.length)throw Error('Chưa chọn bài.')
  while(pools.some(a=>a.length))for(const pool of pools)if(pool.length)cycle.push(pool.pop())
  for(let i=0;i<size;i++){
@@ -568,9 +625,8 @@ async function storeSet(rows,name,label,generated,owner){
  catch(e){owner.custom=owner.custom.filter(x=>x!==d);throw e}
  if(get(id))setup(id)
 }
-async function run(button,ai){
+async function run(button,ai,c,lesson){
  const toc=contents(),owner=st,msg=$('sMsg'),preview=$('sPreview'),size=+$('size').value,level=$('level').value
- const c=hasBook()?+$('chapter').value:-2,lesson=c>=0?+$('lesson').value:0
  const chapters=c===-1?[...document.querySelectorAll('[name=sMix]:checked')].map(x=>+x.value):c>=0?[c]:[]
  if(c===-1&&!chapters.length)return msg.textContent='Hãy chọn ít nhất một chủ đề.'
  const ids=lesson?[lesson]:chapters.flatMap(i=>toc[i].lessons.map(l=>l.id))
@@ -627,5 +683,5 @@ function figure(d,j){
  const [p,r]=f
  return '<div class="row wrap"><div aria-hidden="true" style="width:136px;height:136px;border-radius:50%;background:conic-gradient(#3165bd '+p+'%,#188768 0 '+(p+r)+'%,#fbac39 0)"></div><div>🔵 Đọc sách '+p+'%<br>🟢 Bơi '+r+'%<br>🟠 Vẽ</div></div>'
 }
-return {open,choose,run,banner,hint,again,figure,volume}
+return {open,choose,run,banner,hint,again,figure,returnTo,filter,clearSearch,jumpBook}
 })()

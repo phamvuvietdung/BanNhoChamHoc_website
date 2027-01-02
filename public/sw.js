@@ -1,4 +1,4 @@
-const cacheName='cham-hoc-14'
+const cacheName='cham-hoc-15'
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(['./','index.html','cat.svg','scene.svg','icon.png','app.webmanifest','school.js','app.js','grading.js','gemini.js','classroom.json','access.js','jsQR.js','scan.js','accounts.js','wires.js'])).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(names=>Promise.all(names.filter(n=>n.startsWith('cham-hoc-')&&n!==cacheName).map(n=>caches.delete(n)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
